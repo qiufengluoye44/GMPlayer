@@ -2,7 +2,7 @@
 
 ## 本轮进度（2026-12-31 第二轮，Web 第一版已完成）
 
-本节记录本轮已落地的改动、验证结果和边界，下一轮直接从这里接。**本轮改动已提交到本地 master（未改写历史），GitHub 推送状态见第 9 节。**
+本节记录本轮已落地的改动、验证结果和边界，下一轮直接从这里接。**初始代码改动已推送到 `qiufengluoye44/GMPlayer` 的 `master`（提交 `b41849a2`，未改写上游历史）；Vercel 部署配置、SSH 多账号和随后的交接文档更新见第 9 节及后续提交。**
 
 ### 1. 后台播放进度不同步 / 回前台“追赶”
 
@@ -75,32 +75,40 @@
 - **底部进度点击**：`MiniPlayerProgress` 的 vue-slider `:duration="0"`，点击 20%/50%/80% 位置后 60ms 内 store 比例与视觉填充比例同为 `0.2004/0.5002/0.8003`（无缓动）；`BouncingSlider` 删除点击 tween，大播放器进度条点击 25%/70% 后 45ms 内 thumb 直接到 `0.2489/0.7`（不再 0.3s 补间）。
 - **全屏播放器文字异常增亮**：`PlayerCover.vue`/`PlayerRecord.vue` 的 `.controls` 由 `mix-blend-mode: plus-lighter` 改为 normal，`.song-info .text`、`.time-text`、`.volume-percent` 也改 normal；`plus-lighter` 只保留在 n-icon/svg/path、action-row、button-icon、bouncing-slider 等图标/滑条上。原因：浅色封面背景上 plus-lighter 把 `rgb(239,239,239)` 文字加到过曝纯白，看起来像异常发亮。复现歌曲《协议流》（零号委托OST 上）验证文字混合 normal、标题色 rgb(239,239,239)，背景为亮黄色时不再被加亮到纯白。
 - **主题色锁定为 Apple Music 蓝**：`SettingsWorkspace.vue` 的主题色网格中仅 `blue` 可选，其余 9 个预设和“自定义主题”全部 `disabled` + `locked` 样式（透明度 0.42、灰度、右上角锁图标、title 提示“已锁定，仅保留 Apple Music 蓝”）；移除“恢复默认”按钮；`changeThemeColor`/`setThemeCustom` 只允许 blue。`Provider/index.vue` 的 `changeThemeColor` 无条件锁定 blue（store 被改成 red 或 custom 都会被拉回，实测 themeType=blue、label=blue、primary=#0a84ff）；`settingData` rev5 迁移旧 themeType/themeData 到 blue。设置页主题色说明文案已改为锁定提示；校验了 11 个卡片（1 可点 + 10 锁定）并截图。
-- **Vercel**：`vercel.json` 的 SPA rewrite 由 `/:path` 改为先 API 代理/透传、最后 `/(.*) -> /index.html`，避免 `/search/songs` 这类多级路由直达时 404，同时保留 `/api/ncm`、`/api/la`、`/api/unm` 与 `/api/audio-proxy`。`installCommand`（rustup target add wasm32-unknown-unknown && pnpm install:with-deps）和 `buildCommand`（pnpm build）保留。
+- **Vercel**：`vercel.json` 的 SPA rewrite 由 `/:path` 改为先 API 代理/透传、最后 `/(.*) -> /index.html`，避免 `/search/songs` 这类多级路由直达时 404，同时保留 `/api/ncm`、`/api/la`、`/api/unm` 与 `/api/audio-proxy`。部署配置已明确 `framework=vite`、`outputDirectory=dist`、`installCommand=pnpm install --frozen-lockfile`、`buildCommand=pnpm build`；仓库已提交三份预编译 WASM（`src-tauri/crates/*/pkg`），Vercel 构建不再依赖 Rust/wasm-pack。详见第 9 节。
 
-### 9. GitHub 推送与 Vercel 部署核对（2026-12-31）
-+
-+- **推送目标**：Operator 指定 `https://github.com/qiufengluoye44`，提交使用邮箱 `grovecxk@outlook.com`（已设置仓库级 `user.name=qiufengluoye44`、`user.email=grovecxk@outlook.com`）。本地 `origin` 仍是上游 `https://github.com/Burial0268/GMPlayer.git`，不得直接向它推送。
-+- **凭据现状（阻塞）**：本机 Git Credential Manager 保存的 github.com 凭据登录为 `Qiufengluoyes`（API `/user` id=106154525），不是目标账号 `qiufengluoye44`（id=237286176）。目标账号公开仓库只有 daily、my-profile、new-shuoshuo、s3-image-port、SaroProck、umami、vitepress-doc，没有 GMPlayer 仓库（GMPlayer / GMPlayer-fork / gmplayer 查询均 404）。因此无法用现有凭据在 `qiufengluoye44` 下创建仓库或推送。需要 Operator 二选一：① 在浏览器/本机以 `qiufengluoye44` 完成 GitHub 登录/授权并告知新建目标仓库名（或直接给出可写仓库 URL）；② 明确同意改用已登录的 `Qiufengluoyes` 账号新建仓库并推送。完成授权后只需：`git remote add operator <repo-url>` 然后 `git push -u operator master`。
-+- **Vercel 额外步骤核对**：
-+  - `vercel.json` 已含 installCommand（先加 Rust wasm32 target，再 `pnpm install:with-deps`）、buildCommand（`pnpm build`）和 API 代理；Vercel 构建镜像自带 rustup/cargo，`wasm-pack` 在 devDependencies，正常可完成 WASM 构建。若 Vercel 构建日志提示缺少 Rust/wasm-pack，可将 installCommand 改为 `pnpm install --frozen-lockfile`（仓库已提交 `src-tauri/crates/*/pkg` 产物，普通 Web 构建不需要 Rust）。
-+  - 已把 `vercel.json` 的 rewrite 从 `/:path`（只匹配单级路径）改为：`/api/ncm/:path*`、`/api/la/:path*`、`/api/unm/:path*` 外部代理 → `/api/(.*)` 透传（保证 `api/audio-proxy.ts` 这个 Serverless Function 可达）→ `/(.*)` 回退 `index.html`。这样 `/search/songs?id=...` 等多级前端路由直达不会 404；若以后改 API 域名，需要同步改这份 rewrite。
-+  - 在 Vercel 导入 GitHub 仓库后：Framework Preset 选 Vite（通常自动识别），Build Command 用 vercel.json 的 `pnpm build`，Output Directory 用 `dist`；Node 用 22/24（项目 packageManager 为 pnpm@10.33.0）。`.env` 在仓库中已被跟踪并包含 `VITE_MUSIC_API=https://ncm-api.prod.gbclstudio.cn`、`VITE_UNM_API=https://unm-api.prod.gbclstudio.cn` 等值，Vercel 可直接使用；建议在 Vercel Project → Settings → Environment Variables 中按 Production/Preview 覆盖需要的 `VITE_*`，因为它们是**构建时**变量，改动后必须 Redeploy。
-+  - `api/audio-proxy.ts` 会被 Vercel 自动识别为 Node Serverless Function，无需额外配置；静态资源与 SPA 同项目部署。若用自定义域名，只需在 Vercel Domains 绑定并在需要时更新 `VITE_SITE_URL`。尚未在 Vercel 上实际部署验证（当前受 GitHub 推送凭据阻塞）。
-+
-+### 验证记录与工作区
+### 9. GitHub 推送与 SSH 多账号配置 / Vercel 部署可行性（2026-12-31）
 
-- 构建：`corepack pnpm build` 成功（最近一次约 11s；构建会自动改 `components.d.ts`，不要手改）。
+- **推送结果**：已通过 SSH 推送到 `qiufengluoye44/GMPlayer` 的 `master`，初始代码提交 `b41849a276dca519638b71e5d2ae859f757ddc41`（作者 `qiufengluoye44 <grovecxk@outlook.com>`）；本地 `master` 的 upstream 设为 `operator/master`。`origin` 仍是上游 `https://github.com/Burial0268/GMPlayer.git`，不要向它推送。
+- **SSH 多账号（均已实测）**：
+  - `~/.ssh/config` 有两个 Host 别名：`github.com-qiufeng44` → `id_ed25519_qiufengluoye44`（目标账号 `qiufengluoye44`），`github.com-qiufeng` → `id_ed25519_qiufengluoyes`（主账号 `Qiufengluoyes`）。`ssh -T git@github.com-qiufeng44` 返回 `Hi qiufengluoye44!`，`ssh -T git@github.com-qiufeng` 返回 `Hi Qiufengluoyes!`。
+  - 本仓库远程 `operator = git@github.com-qiufeng44:qiufengluoye44/GMPlayer.git`。以后其它仓库用主账号时，把远程写成 `git@github.com-qiufeng:Qiufengluoyes/<repo>.git`；同一个仓库无需改全局 git 配置即可切换 SSH 账号。
+  - 公钥（目标账号已添加）：`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP+fSfSLSEMm3tK9ONsZKxb200tuI1aA/AhRl95QxN4O grovecxk@outlook.com`；主账号已添加：`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII3KpLLmaoB8f+299NJD/JezEe/9av1sybrJQGs9sgmj qiufengluoyes@outlook.com`。
+  - 踩坑：PowerShell 中 `ssh-keygen -N '""'` 会令两把密钥实际带有口令 `""`，导致非交互 SSH 报 `Permission denied (publickey)`；已用 `ssh-keygen -p -f <key> -P '""' -N ''` 去掉口令，公钥未变。`known_hosts` 已写入。
+- **Vercel 部署可行性（可部署，尚未实际部署）**：
+  - 上游线上站点 `https://music.gbclstudio.cn` 的响应头为 `Server: GMPlayer<HostedOnVercel>`，说明同一项目形态已能在 Vercel 上运行。
+  - 当前仓库的 `vercel.json` 已显式配置 `framework=vite`、`outputDirectory=dist`、`installCommand="pnpm install --frozen-lockfile"`、`buildCommand="pnpm build"`；`package.json` 增加 `engines.node="24.x"`（Vercel 当前新项目默认 Node 26，固定到本机已验证的 24.x）。
+  - **不再在 Vercel 上编译 Rust/WASM**：三份 `src-tauri/crates/*/pkg` 已被 git 跟踪并随仓库提交，`pnpm install --frozen-lockfile` + `pnpm build` 已在本地验证通过（无 Rust/Cargo/wasm-pack，本机也没有安装它们）。如果以后改动 WASM crate 源码，必须在有 Rust 的环境执行 `pnpm build:wasm` 并提交生成的 `pkg` 产物，否则线上仍使用旧 WASM。
+  - `rewrites` 顺序：`/api/ncm/:path*`、`/api/la/:path*`、`/api/unm/:path*` 外部代理 → `/api/(.*)` 透传（显式保证 `/api/audio-proxy` Node Function 可达）→ `/(.*)` 回退 `/index.html`；`vercel.json` 的 rewrite 按顺序匹配，多级前端路由直达不再 404。
+  - 构建命令实测：`corepack pnpm install --frozen-lockfile` 退出 0（Lockfile is up to date）；`corepack pnpm build` 成功（约 13s，输出含三份 WASM，`dist` 约 15.3 MB）。Vercel 会在同一仓库根目录运行这两步。
+  - `api/audio-proxy.ts` 作为 Node Function 已用 Node 24 直接验证（脚本 `.cache/vercel-audio-proxy-check.mjs`）：缺 url=400、回环地址=400、POST=405；对真实 10,083,885 字节 MP3 的 `Range: bytes=0-65535` 请求返回 206、`audio/mpeg`、65536 字节、`content-range=bytes 0-65535/10083885`。Vercel Functions 的响应体 4.5 MB 限制不适用于 streamed response（[官方限制](https://vercel.com/docs/functions/limitations)）；Hobby 默认/最大时长 300s。
+  - 外部 API 可用性已抽查：`https://ncm-api.prod.gbclstudio.cn/search?keywords=test&limit=1` 返回 200，且对 `Origin: https://gmplayer.vercel.app` 返回 `Access-Control-Allow-Origin` 和 `Access-Control-Allow-Credentials: true`；`https://unm-api.prod.gbclstudio.cn/match?id=...` 返回 200。生产 `.env` 已被跟踪，包含 `VITE_MUSIC_API`、`VITE_UNM_API`、站点文案等；Vercel 可在 Project Settings → Environment Variables 覆盖它们，`VITE_*` 为构建时变量，修改后必须 Redeploy。
+  - 导入步骤：用目标 GitHub 账号登录 Vercel → Add New Project → 导入 `qiufengluoye44/GMPlayer` → Framework Preset 应为 Vite（配置里已显式指定）→ Node.js Version 选 24.x（package.json 的 engines 也会约束）→ 点击 Deploy。`api/audio-proxy.ts` 位于根 `api/`，会被自动识别为 Node Serverless Function；静态资源与 SPA、API 代理同项目部署。若绑定自定义域名，在 Vercel Domains 绑定即可，必要时更新 `VITE_SITE_URL`。
+  - **未执行的部分**：本机没有 Vercel CLI/登录会话（无 `.vercel`、无 `VERCEL_TOKEN`），因此没有实际点击 Deploy 或取得部署日志；Vercel 上的构建/函数运行时仍需首次导入后确认。本地验证脚本和结果只证明配置与代码逻辑可行，不等于线上部署成功。
+### 验证记录与工作区
+
+- 构建：`corepack pnpm build` 成功（最近一次约 13s；构建会自动改 `components.d.ts`，不要手改）。
 - 测试（均在最后一轮 UI 改动前跑过，全部通过）：`pnpm test:audio-lifecycle` 39、`pnpm test:audio-ui` 19、`pnpm test:automix-curves` 4、`pnpm test:automix-native` 15、`pnpm test:native-sound-attach` 7、`pnpm test:last-backend-session` 9、`pnpm test:navigation` 25。
 - 格式：`oxfmt --check` 对改动文件通过（最后一次 `Player/index.vue` 已格式化）；`pnpm lint` 0 errors，3 条既有 warning（backendWorker empty export、creditRoles useless escape、ttmlLanguage unused import，与本次无关）。
 - 本轮自启动的预览服务（4173）和 headless Chrome（9223，profile `.cache/chrome-profile`）已在收尾时清理；下一轮需要重新启动 `pnpm preview` 和 CDP 浏览器。
-- 未提交、未推送。修改文件：`AGENTS.md`、`components.d.ts`、`src-tauri/crates/audio-backend/src/types.rs`、`src/App.vue`、`src/components/DataList/CoverLists.vue`、`src/components/Nav/index.vue`、`src/components/Player/BigPlayer/{DesktopPlayerLayout,ImmersiveDock,MobileControls,index}.vue`、`src/components/Player/{BouncingSlider,MiniPlayerProgress,PlayerCover,PlayerRecord,index}.vue`、`src/components/Provider/{index.vue,interfaceTheme.ts,themeColor.json}`、`src/components/Sidebar/{SidebarItem,index}.vue`、`src/main.ts`、`src/store/{musicTypes,settingData}.ts`、`src/style/global.scss`、`src/utils/AudioContext/AutoMix/TransitionStateMachine.ts`、`src/utils/AudioContext/PlayerFunctions.ts`、`src/views/Home/HomeView.vue`；新增 `HANDOFF.md`、`handoff-assets/`、`src/components/Player/VolumeControl.vue`、`src/style/apple-music.scss`。
+- 已提交并推送到 `operator/master`（初始代码提交 `b41849a2`）。修改文件：`AGENTS.md`、`components.d.ts`、`src-tauri/crates/audio-backend/src/types.rs`、`src/App.vue`、`src/components/DataList/CoverLists.vue`、`src/components/Nav/index.vue`、`src/components/Player/BigPlayer/{DesktopPlayerLayout,ImmersiveDock,MobileControls,index}.vue`、`src/components/Player/{BouncingSlider,MiniPlayerProgress,PlayerCover,PlayerRecord,index}.vue`、`src/components/Provider/{index.vue,interfaceTheme.ts,themeColor.json}`、`src/components/Sidebar/{SidebarItem,index}.vue`、`src/main.ts`、`src/store/{musicTypes,settingData}.ts`、`src/style/global.scss`、`src/utils/AudioContext/AutoMix/TransitionStateMachine.ts`、`src/utils/AudioContext/PlayerFunctions.ts`、`src/views/Home/HomeView.vue`；新增 `HANDOFF.md`、`handoff-assets/`、`src/components/Player/VolumeControl.vue`、`src/style/apple-music.scss`。
 
 ### 下一轮可能继续补的点
 
 - 登录态页面（User/DailySongs/云盘等）、评论/视频/下载/真实数据弹层、浅色主题全页面、部分次要页面尚未逐一截图回归。
 - Tauri 原生窗口、移动原生端、Rust 未编译未实测；原生默认 `volume_norm` 已改但不保证其它原生端代码无遗留；登录能力、UNM 解灰、AutoMix 实际听感交叉淡入未做真机验证。
 - 底部播放器悬浮模糊/封面放大是最后一批改动，已截图通过但操作员尚未最终确认，可继续按反馈细调。
-- 继续遵守：不 commit/push、不改历史；只用 `E:\code\GMPlayer`（不要用 `GMPlayer-fork`）；每次改动重新 build + 截图回归。
+- 继续遵守：仅在 Operator 明确要求时 commit/push，不改历史；只用 `E:\code\GMPlayer`（不要用 `GMPlayer-fork`）；每次改动重新 build + 截图回归。
 
 ## 开始前先读
 
