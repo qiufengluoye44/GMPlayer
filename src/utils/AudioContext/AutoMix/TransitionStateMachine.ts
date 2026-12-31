@@ -152,7 +152,7 @@ export class TransitionStateMachine {
   private _settingsCrossfadeDuration: number = 8;
   private _settingsBpmMatch: boolean = true;
   private _settingsBeatAlign: boolean = true;
-  private _settingsVolumeNorm: boolean = true;
+  private _settingsVolumeNorm: boolean = false;
   private _settingsTransitionEffects: boolean = true;
   private _settingsVocalGuard: boolean = true;
   private _settingsPhraseAlign: boolean = true;
@@ -457,7 +457,7 @@ export class TransitionStateMachine {
     this._settingsCrossfadeDuration = this._settingStoreRef.autoMixCrossfadeDuration ?? 8;
     this._settingsBpmMatch = this._settingStoreRef.autoMixBpmMatch ?? true;
     this._settingsBeatAlign = this._settingStoreRef.autoMixBeatAlign ?? true;
-    this._settingsVolumeNorm = this._settingStoreRef.autoMixVolumeNorm ?? true;
+    this._settingsVolumeNorm = this._settingStoreRef.autoMixVolumeNorm ?? false;
     this._settingsTransitionEffects = this._settingStoreRef.autoMixTransitionEffects ?? true;
     this._settingsVocalGuard = this._settingStoreRef.autoMixVocalGuard ?? true;
     this._settingsPhraseAlign = this._settingStoreRef.autoMixPhraseAlign ?? true;
@@ -2135,15 +2135,10 @@ export class TransitionStateMachine {
       currentSound.setVolume(userVolume);
     }
 
-    this._activeGainAdjustment = this._crossfadeScheduler.getIncomingGainAdjustment();
-
-    if (currentSound && this._activeGainAdjustment !== 1) {
-      const gainNode = currentSound.getGainNode();
-      if (gainNode && this._musicStoreRef) {
-        const userVolume = this._musicStoreRef.persistData.playVolume;
-        gainNode.gain.value = userVolume * this._activeGainAdjustment;
-      }
-    }
+    // The committed track is always heard at the user's volume control.
+    // Crossfade gain matching belongs to the transition itself; keeping it
+    // afterwards would put hidden gain behind a 100% volume setting.
+    this._activeGainAdjustment = 1;
 
     const commit = this._pendingWebCommit;
     this._pendingWebCommit = null;

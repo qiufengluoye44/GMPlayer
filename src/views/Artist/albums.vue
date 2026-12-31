@@ -1,7 +1,13 @@
 <template>
   <div class="albums">
     <PageLoadState v-if="error" error @retry="retry" />
-    <CoverLists v-else :listData="artistData" listType="album" :loading="loading" />
+    <CoverLists
+      v-else
+      :listData="artistData"
+      listType="album"
+      :loading="loading"
+      columns="2 s:3 m:4 l:5 xl:7 xxl:9"
+    />
     <Pagination
       v-if="artistData.length"
       :totalCount="totalCount"

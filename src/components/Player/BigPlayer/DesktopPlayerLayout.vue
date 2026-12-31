@@ -166,22 +166,52 @@ const artworkStageTransition = {
 // 关闭手柄跟随封面/唱片舞台：测量舞台在 .left 内的位置，取「舞台顶部上方 1.5rem」
 // 那一点作为手柄中心（复刻封面/唱片视图里 bottom: calc(100% + 1.5rem) 的定位），
 // 写入 --close-handle-x / --close-handle-y，从而切到评论面板手柄纹丝不动、全屏也精确对齐。
-const setCloseHandleVars = (left: HTMLElement, anchor: DOMRect, leftRect: DOMRect) => {
+const handleMetrics = () => {
+  const rootStyle = getComputedStyle(document.documentElement);
+  const safeTop = Number.parseFloat(rootStyle.getPropertyValue("--app-safe-area-top")) || 0;
+  const viewportHeight = window.visualViewport?.height || window.innerHeight;
+  // Keep the pill clear of the artwork on every aspect ratio, while staying
+  // inside the top safe area. The same gap is consumed by PlayerCover /
+  // PlayerRecord as top padding, so a short viewport shrinks the cover
+  // instead of letting it slide under the handle.
+  const gap = Math.round(Math.min(44, Math.max(26, viewportHeight * 0.04)));
+  return { safeTop, gap };
+};
+
+const setCloseHandleVars = (
+  left: HTMLElement,
+  anchor: DOMRect,
+  leftRect: DOMRect,
+  metrics: { safeTop: number; gap: number },
+) => {
+  const { safeTop, gap } = metrics;
   const x = anchor.left + anchor.width / 2 - leftRect.left;
-  const y = anchor.top - leftRect.top - 24;
+  // The handle is a fixed top-sheet grabber, not something that follows the
+  // artwork: keep it in the top safe area so it can never be overtaken when
+  // the playing artwork grows or the lyrics column reflows.
+  const viewportHeight = window.visualViewport?.height || window.innerHeight;
+  const y = safeTop + Math.round(Math.min(56, Math.max(44, viewportHeight * 0.05)));
   left.style.setProperty("--close-handle-x", `${Math.round(x)}px`);
   left.style.setProperty("--close-handle-y", `${Math.round(y)}px`);
+  left.style.setProperty("--close-handle-gap", `${gap}px`);
+  left.style.setProperty("--close-handle-safe-top", `${safeTop}px`);
 };
 
 const applyCloseHandlePosition = () => {
   const left = leftContentRef.value;
   if (!left) return;
+  const metrics = handleMetrics();
+  // Publish the layout inputs before measuring: PlayerCover / PlayerRecord
+  // consume them as top padding, so reading the stage first would measure
+  // the previous layout and leave a stale gap.
+  left.style.setProperty("--close-handle-gap", `${metrics.gap}px`);
+  left.style.setProperty("--close-handle-safe-top", `${metrics.safeTop}px`);
   const leftRect = left.getBoundingClientRect();
   // 优先：封面/唱片舞台顶部上方 1.5rem（复刻 --stage 定位）
   const stage = left.querySelector<HTMLElement>(".cover-stage, .record-stage");
   const stageRect = stage?.getBoundingClientRect();
   if (stageRect?.width && stageRect?.height) {
-    setCloseHandleVars(left, stageRect, leftRect);
+    setCloseHandleVars(left, stageRect, leftRect, metrics);
     return;
   }
   // 回退：评论视图没有舞台时，用评论容器自身几何计算（同样取其顶部上方 1.5rem、
@@ -189,7 +219,7 @@ const applyCloseHandlePosition = () => {
   const panel = left.querySelector<HTMLElement>(".desktop-comment-panel");
   const panelRect = panel?.getBoundingClientRect();
   if (panelRect?.width && panelRect?.height) {
-    setCloseHandleVars(left, panelRect, leftRect);
+    setCloseHandleVars(left, panelRect, leftRect, metrics);
   }
 };
 
@@ -204,6 +234,7 @@ const scheduleMeasure = () => {
 
 let leftResizeObserver: ResizeObserver | null = null;
 let settleTimer: number | null = null;
+let openSettleTimer: number | null = null;
 
 // .left 在切换播放器样式时会整块卸载重建，观察器必须跟着换目标，
 // 否则从沉浸模式切回封面/唱片后手柄会冻在旧坐标。
@@ -214,6 +245,20 @@ const attachLeftObserver = () => {
   if (!left || typeof ResizeObserver === "undefined") return;
   leftResizeObserver = new ResizeObserver(() => scheduleMeasure());
   leftResizeObserver.observe(left);
+  // The handle's anchor moves when the artwork container changes height
+  // (controls loading, lyrics arriving, font swap), not when `.left` itself
+  // resizes. Observe the measured elements too or the handle keeps a stale
+  // position and collides with the playing cover.
+  for (const selector of [
+    ".cover-stage",
+    ".player-cover-container",
+    ".record-stage",
+    ".record",
+    ".desktop-comment-panel",
+  ]) {
+    const element = left.querySelector<HTMLElement>(selector);
+    if (element) leftResizeObserver.observe(element);
+  }
 };
 
 const clearSettleTimer = () => {
@@ -223,14 +268,28 @@ const clearSettleTimer = () => {
   }
 };
 
+const scheduleOpenSettleMeasure = () => {
+  if (openSettleTimer !== null) window.clearTimeout(openSettleTimer);
+  openSettleTimer = window.setTimeout(() => {
+    openSettleTimer = null;
+    scheduleMeasure();
+  }, 680);
+};
+
 onMounted(() => {
   scheduleMeasure();
+  nextTick(scheduleMeasure);
+  window.setTimeout(scheduleMeasure, 260);
+  window.setTimeout(scheduleMeasure, 820);
   attachLeftObserver();
+  window.addEventListener("resize", scheduleMeasure);
 });
 
 onBeforeUnmount(() => {
   if (measureFrame !== null) cancelAnimationFrame(measureFrame);
   clearSettleTimer();
+  if (openSettleTimer !== null) window.clearTimeout(openSettleTimer);
+  window.removeEventListener("resize", scheduleMeasure);
   leftResizeObserver?.disconnect();
   leftResizeObserver = null;
 });
@@ -259,6 +318,19 @@ watch(
 watch(
   () => music.getPlaySongData,
   () => nextTick(scheduleMeasure),
+);
+watch(
+  () => music.getPlayState,
+  () => scheduleMeasure(),
+);
+watch(
+  () => music.showBigPlayer,
+  (open) => {
+    if (!open) return;
+    nextTick(scheduleMeasure);
+    scheduleMeasure();
+    scheduleOpenSettleMeasure();
+  },
 );
 
 defineExpose({ tipRef, leftContentRef, rightContentRef });

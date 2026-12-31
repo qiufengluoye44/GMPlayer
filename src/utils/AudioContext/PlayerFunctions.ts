@@ -515,15 +515,26 @@ const stopBackgroundMonitor = (): void => {
 
 const stopTimeUpdate = (): void => {
   timeupdateGeneration++;
+  cancelPendingPlaybackPresentation();
+  if (timeupdateInterval !== null) {
+    cancelAnimationFrame(timeupdateInterval);
+    timeupdateInterval = null;
+  }
+};
+
+/**
+ * Drop a presentation write that was queued while the page was running.
+ * Background suspension can leave its 0ms timeout pending until resume, and
+ * letting it fire after the visibility calibration would briefly move the UI
+ * back to the pre-background position.
+ */
+const cancelPendingPlaybackPresentation = (): void => {
   pendingPlaybackPresentation = null;
   if (playbackPresentationTimer !== null) {
     clearTimeout(playbackPresentationTimer);
     playbackPresentationTimer = null;
   }
-  if (timeupdateInterval !== null) {
-    cancelAnimationFrame(timeupdateInterval);
-    timeupdateInterval = null;
-  }
+  lastPlaybackPresentationAt = 0;
 };
 
 const scheduleAudioTimePresentation = (
@@ -603,6 +614,7 @@ if (typeof document !== "undefined") {
       startBackgroundMonitor();
     } else {
       requestNativeBackendSync();
+      cancelPendingPlaybackPresentation();
       const sound = SoundManager.getCurrentSound();
       syncNativeAnalysisState(sound, settingStore());
       if (sound) {
@@ -1439,18 +1451,10 @@ export const createSound = (
  * @param volume - 设置的音量值，0-1之间的浮点数
  */
 export const setVolume = (sound: ISound | undefined, volume: number): void => {
-  sound?.setVolume(volume);
-
-  // When AutoMix normalization is active, apply the persistent gain adjustment
-  // to the GainNode so that manual volume changes maintain LUFS normalization.
-  const autoMix = getAutoMixEngine();
-  const gainAdj = autoMix.getActiveGainAdjustment();
-  if (gainAdj !== 1 && sound) {
-    const gainNode = sound.getGainNode();
-    if (gainNode) {
-      gainNode.gain.value = volume * gainAdj;
-    }
-  }
+  // The volume control is the output ceiling: 100% maps to gain 1.0 and
+  // nothing (crossfade normalization, AutoMix state, etc.) may multiply it.
+  const clamped = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0;
+  sound?.setVolume(clamped);
 };
 
 /**
@@ -1864,6 +1868,7 @@ export const setPageVisible = (visible: boolean): void => {
     startBackgroundMonitor();
   } else if (visible) {
     requestNativeBackendSync();
+    cancelPendingPlaybackPresentation();
     const sound = SoundManager.getCurrentSound();
     syncNativeAnalysisState(sound, settingStore());
     if (sound) {

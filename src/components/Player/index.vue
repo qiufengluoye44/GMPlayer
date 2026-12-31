@@ -11,121 +11,156 @@
         @touchend.passive="handleMiniTouchEnd"
         @touchcancel="handleMiniTouchCancel"
       >
-        <MiniPlayerProgress />
+        <MiniPlayerProgress class="mobile-edge-progress" />
         <div class="all">
-          <div class="data">
-            <div
-              v-button
-              class="pic"
-              data-mobile-player-artwork
-              :aria-label="music.getPlaySongData?.name"
-              @click.stop="handleMiniArtworkClick"
-            >
-              <img
-                :src="coverUrl(music.getPlaySongData?.album?.picUrl, 50)"
-                decoding="async"
-                alt="pic"
+          <div class="control">
+            <div class="transport-buttons">
+              <n-dropdown
+                trigger="hover"
+                :disabled="isTouchOnly()"
+                :options="patternOptions"
+                :show-arrow="true"
+                @select="patternClick"
+              >
+                <div class="pattern">
+                  <n-icon
+                    :component="
+                      persistData.playSongMode === 'normal'
+                        ? PlayCycle
+                        : persistData.playSongMode === 'random'
+                          ? ShuffleOne
+                          : PlayOnce
+                    "
+                    @click.stop="music.setPlaySongMode()"
+                  />
+                </div>
+              </n-dropdown>
+              <n-icon
+                v-if="!music.getPersonalFmMode"
+                class="prev"
+                size="30"
+                :component="SkipPreviousRound"
+                @click.stop="music.setPlaySongIndex('prev')"
               />
-              <img
-                v-if="mixIncoming"
-                class="automix-cover automix-in"
-                :src="coverUrl(mixIncoming.album?.picUrl, 50)"
-                decoding="async"
-                alt=""
+              <n-icon
+                v-else
+                class="dislike"
+                size="20"
+                :component="ThumbDownRound"
+                @click="music.setFmDislike(music.getPersonalFmData.id)"
               />
-            </div>
-            <div class="name">
-              <div v-button class="song" data-mobile-player-title @click.stop="openSongDetail">
-                <Transition name="automix-meta" mode="out-in">
-                  <OverflowMarquee :key="music.getPlaySongData?.id" :speed="36">
-                    {{ music.getPlaySongData ? music.getPlaySongData.name : $t("other.noSong") }}
-                  </OverflowMarquee>
-                </Transition>
+              <div
+                class="play-state"
+                @click.stop="
+                  music.getLoadingState && music.getLoadingStage !== 'rebuffering'
+                    ? null
+                    : music.setPlayState(!music.getPlayState)
+                "
+              >
+                <AnimatePresence mode="wait">
+                  <Motion
+                    v-if="music.getLoadingState"
+                    key="loading"
+                    :initial="playStateFadeHidden"
+                    :animate="playStateFadeShown"
+                    :exit="playStateFadeHidden"
+                    :transition="playStateFadeTransition"
+                    class="play-state-inner"
+                  >
+                    <n-spin :size="26" stroke="var(--apple-text, var(--main-color))" />
+                  </Motion>
+                  <Motion
+                    v-else
+                    :key="music.getPlayState ? 'pause' : 'play'"
+                    :initial="playStateFadeHidden"
+                    :animate="playStateFadeShown"
+                    :exit="playStateFadeHidden"
+                    :transition="playStateFadeTransition"
+                    class="play-state-inner"
+                  >
+                    <n-icon
+                      size="30"
+                      :component="music.getPlayState ? PauseRound : PlayArrowRound"
+                    />
+                  </Motion>
+                </AnimatePresence>
               </div>
-              <!-- 显示歌手或歌词 -->
-              <div class="artisrOrLrc" v-if="music.getPlaySongData">
-                <Transition name="fade" mode="out-in">
-                  <template v-if="setting.bottomLyricShow">
-                    <Transition name="mini-lyric" mode="out-in">
-                      <n-text v-if="miniLyricLine" :key="miniLyricLine.key" class="lrc" :depth="3">
-                        <MiniLyricScroll
-                          class="mini-lrc-scroll"
-                          :text="miniLyricLine.text"
-                          :start="miniLyricLine.start"
-                          :end="miniLyricLine.end"
-                        />
-                      </n-text>
-                      <OverflowMarquee v-else key="artists" data-mobile-player-artists>
-                        <AllArtists :artistsData="music.getPlaySongData.artist" />
-                      </OverflowMarquee>
-                    </Transition>
-                  </template>
-                  <template v-else>
-                    <OverflowMarquee data-mobile-player-artists>
-                      <AllArtists :artistsData="music.getPlaySongData.artist" />
-                    </OverflowMarquee>
-                  </template>
-                </Transition>
-              </div>
+              <n-icon
+                class="next"
+                size="30"
+                :component="SkipNextRound"
+                @click.stop="music.setPlaySongIndex('next')"
+              />
             </div>
           </div>
-          <div class="control">
-            <n-icon
-              v-if="!music.getPersonalFmMode"
-              class="prev"
-              size="30"
-              :component="SkipPreviousRound"
-              @click.stop="music.setPlaySongIndex('prev')"
-            />
-            <n-icon
-              v-else
-              class="dislike"
-              size="20"
-              :component="ThumbDownRound"
-              @click="music.setFmDislike(music.getPersonalFmData.id)"
-            />
-            <div
-              class="play-state"
-              @click.stop="
-                music.getLoadingState && music.getLoadingStage !== 'rebuffering'
-                  ? null
-                  : music.setPlayState(!music.getPlayState)
-              "
-            >
-              <AnimatePresence mode="wait">
-                <Motion
-                  v-if="music.getLoadingState"
-                  key="loading"
-                  :initial="playStateFadeHidden"
-                  :animate="playStateFadeShown"
-                  :exit="playStateFadeHidden"
-                  :transition="playStateFadeTransition"
-                  class="play-state-inner"
-                >
-                  <n-spin :size="28" stroke="var(--player-accent-color, var(--main-color))" />
-                </Motion>
-                <Motion
-                  v-else
-                  :key="music.getPlayState ? 'pause' : 'play'"
-                  :initial="playStateFadeHidden"
-                  :animate="playStateFadeShown"
-                  :exit="playStateFadeHidden"
-                  :transition="playStateFadeTransition"
-                  class="play-state-inner"
-                >
-                  <n-icon
-                    size="46"
-                    :component="music.getPlayState ? PauseCircleFilled : PlayCircleFilled"
-                  />
-                </Motion>
-              </AnimatePresence>
+          <div class="now-playing">
+            <div class="data">
+              <div
+                v-button
+                class="pic"
+                data-mobile-player-artwork
+                :aria-label="music.getPlaySongData?.name"
+                @click.stop="handleMiniArtworkClick"
+              >
+                <img
+                  :src="coverUrl(music.getPlaySongData?.album?.picUrl, 50)"
+                  decoding="async"
+                  alt="pic"
+                />
+                <img
+                  v-if="mixIncoming"
+                  class="automix-cover automix-in"
+                  :src="coverUrl(mixIncoming.album?.picUrl, 50)"
+                  decoding="async"
+                  alt=""
+                />
+                <span class="artwork-expand" aria-hidden="true">
+                  <n-icon :component="OpenInFullRound" size="16" />
+                </span>
+              </div>
+              <div class="name">
+                <div v-button class="song" data-mobile-player-title @click.stop="openSongDetail">
+                  <Transition name="automix-meta" mode="out-in">
+                    <OverflowMarquee :key="music.getPlaySongData?.id" :speed="36">
+                      {{ music.getPlaySongData ? music.getPlaySongData.name : $t("other.noSong") }}
+                    </OverflowMarquee>
+                  </Transition>
+                </div>
+                <!-- 显示歌手或歌词 -->
+                <div class="artisrOrLrc" v-if="music.getPlaySongData">
+                  <Transition name="fade" mode="out-in">
+                    <template v-if="setting.bottomLyricShow">
+                      <Transition name="mini-lyric" mode="out-in">
+                        <n-text
+                          v-if="miniLyricLine"
+                          :key="miniLyricLine.key"
+                          class="lrc"
+                          :depth="3"
+                        >
+                          <MiniLyricScroll
+                            class="mini-lrc-scroll"
+                            :text="miniLyricLine.text"
+                            :start="miniLyricLine.start"
+                            :end="miniLyricLine.end"
+                          />
+                        </n-text>
+                        <OverflowMarquee v-else key="artists" data-mobile-player-artists>
+                          <AllArtists :artistsData="music.getPlaySongData.artist" />
+                        </OverflowMarquee>
+                      </Transition>
+                    </template>
+                    <template v-else>
+                      <OverflowMarquee data-mobile-player-artists>
+                        <AllArtists :artistsData="music.getPlaySongData.artist" />
+                      </OverflowMarquee>
+                    </template>
+                  </Transition>
+                </div>
+              </div>
             </div>
-            <n-icon
-              class="next"
-              size="30"
-              :component="SkipNextRound"
-              @click.stop="music.setPlaySongIndex('next')"
-            />
+            <div class="desktop-progress-layer">
+              <MiniPlayerProgress class="desktop-progress" :show-tooltip="false" />
+            </div>
           </div>
           <div :class="music.getPersonalFmMode ? 'menu fm' : 'menu'">
             <n-popover
@@ -171,26 +206,6 @@
               </template>
               {{ $t("menu.add") }}
             </n-popover>
-            <n-dropdown
-              trigger="hover"
-              :disabled="isTouchOnly()"
-              :options="patternOptions"
-              :show-arrow="true"
-              @select="patternClick"
-            >
-              <div class="pattern">
-                <n-icon
-                  :component="
-                    persistData.playSongMode === 'normal'
-                      ? PlayCycle
-                      : persistData.playSongMode === 'random'
-                        ? ShuffleOne
-                        : PlayOnce
-                  "
-                  @click.stop="music.setPlaySongMode()"
-                />
-              </div>
-            </n-dropdown>
             <n-popover trigger="hover" :keep-alive-on-hover="false" :disabled="isTouchOnly()">
               <template #trigger>
                 <div
@@ -213,35 +228,7 @@
             <!-- 一起听歌 -->
             <ListenTogetherStatus @click="showListenTogetherModal = true" />
             <div class="volume">
-              <n-popover trigger="hover" placement="top-start" :keep-alive-on-hover="false">
-                <template #trigger>
-                  <n-icon
-                    size="28"
-                    :component="
-                      persistData.playVolume == 0
-                        ? VolumeOffRound
-                        : persistData.playVolume < 0.4
-                          ? VolumeMuteRound
-                          : persistData.playVolume < 0.7
-                            ? VolumeDownRound
-                            : VolumeUpRound
-                    "
-                    @click.stop="volumeMute"
-                  />
-                </template>
-                {{
-                  persistData.playVolume > 0 ? $t("general.name.mute") : $t("general.name.unmute")
-                }}
-              </n-popover>
-              <n-slider
-                class="volmePg"
-                v-model:value="persistData.playVolume"
-                :tooltip="false"
-                :min="0"
-                :max="1"
-                :step="0.01"
-                @click.stop
-              />
+              <VolumeControl />
             </div>
           </div>
         </div>
@@ -266,19 +253,16 @@ import { resolveSongUrl } from "@/utils/AudioContext/resolveSongUrl";
 import { Motion, AnimatePresence, LayoutGroup } from "motion-v";
 import { NIcon } from "naive-ui";
 import {
-  PlayCircleFilled,
-  PauseCircleFilled,
+  PlayArrowRound,
+  PauseRound,
   SkipNextRound,
   SkipPreviousRound,
-  VolumeOffRound,
-  VolumeMuteRound,
-  VolumeDownRound,
-  VolumeUpRound,
   ThumbDownRound,
   FavoriteBorderRound,
   FavoriteRound,
   PlaylistAddRound,
   PlaylistPlayRound,
+  OpenInFullRound,
 } from "@vicons/material";
 import { PlayCycle, PlayOnce, ShuffleOne } from "@icon-park/vue-next";
 import { storeToRefs } from "pinia";
@@ -327,6 +311,7 @@ import AddPlaylist from "@/components/DataModal/AddPlaylist.vue";
 import PlayListDrawer from "@/components/DataModal/PlayListDrawer.vue";
 import ListenTogetherModal from "@/components/DataModal/ListenTogetherModal.vue";
 import ListenTogetherStatus from "./ListenTogetherStatus.vue";
+import VolumeControl from "./VolumeControl.vue";
 import AllArtists from "@/components/DataList/AllArtists.vue";
 import OverflowMarquee from "@/components/Common/OverflowMarquee.vue";
 import MiniLyricScroll from "./MiniLyricScroll.vue";
@@ -763,16 +748,6 @@ const renderIcon = (icon) => {
       },
     );
   };
-};
-
-// 静音事件
-const volumeMute = () => {
-  if (persistData.value.playVolume > 0) {
-    persistData.value.playVolumeMute = persistData.value.playVolume;
-    persistData.value.playVolume = 0;
-  } else {
-    persistData.value.playVolume = persistData.value.playVolumeMute;
-  }
 };
 
 // 播放模式数据
@@ -1867,6 +1842,629 @@ const applyLocalTrackChange = async (change) => {
           margin: 0;
         }
       }
+    }
+  }
+}
+
+/* Apple Music Web floating player pill. */
+.player {
+  --player-accent-color: var(--apple-text, var(--n-text-color));
+  --player-accent-strong: var(--apple-text, var(--n-text-color));
+  --player-rail-color: color-mix(in srgb, var(--apple-text) 22%, transparent);
+  --player-buffered-color: color-mix(in srgb, var(--apple-text) 34%, transparent);
+  --player-surface-bg: transparent;
+  --player-surface-border: var(--apple-player-border, rgba(0, 0, 0, 0.08));
+  --player-data-edge-inset: 0px;
+  --player-control-edge-inset: 0px;
+
+  left: calc(var(--sidebar-width, 256px) + 24px);
+  right: 24px;
+  width: auto;
+  bottom: 14px;
+  height: 64px;
+  box-sizing: border-box;
+  border: 1px solid var(--apple-player-border, rgba(0, 0, 0, 0.08));
+  border-radius: 32px;
+  background-color: var(--apple-player-bg, var(--app-shell-bg)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--apple-player-shadow, 0 10px 34px rgba(0, 0, 0, 0.18));
+  overflow: hidden;
+
+  .mobile-edge-progress {
+    display: none !important;
+  }
+
+  .all {
+    max-width: none;
+    height: 100%;
+    padding: 0 14px;
+    box-sizing: border-box;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-rows: 100%;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .all .control {
+    order: 1;
+    width: auto;
+    height: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+  }
+
+  .all .control .transport-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    height: 34px;
+    gap: 2px;
+
+    .pattern {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      margin: 0;
+      padding: 0;
+      border-radius: 50%;
+      color: var(--apple-secondary, var(--n-text-color-3));
+      cursor: pointer;
+      transition:
+        color var(--duration-150) var(--ease-out),
+        background-color var(--duration-150) var(--ease-out);
+
+      .n-icon {
+        padding: 4px;
+        border-radius: 50%;
+        font-size: 19px !important;
+      }
+
+      &:hover {
+        color: var(--apple-text, var(--n-text-color));
+        background-color: var(--apple-hover, var(--n-border-color));
+      }
+    }
+
+    .next,
+    .prev,
+    .dislike {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 4px;
+      border-radius: 50%;
+      color: var(--apple-text, var(--n-text-color));
+      font-size: 24px !important;
+      cursor: pointer;
+      transition:
+        background-color var(--duration-150) var(--ease-out),
+        transform var(--duration-150) var(--ease-out);
+    }
+
+    .next:hover,
+    .prev:hover {
+      background-color: var(--apple-hover, var(--n-border-color));
+    }
+
+    .play-state {
+      width: 34px;
+      height: 34px;
+      margin: 0 2px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: var(--apple-text, var(--n-text-color));
+      cursor: pointer;
+      transition:
+        background-color var(--duration-150) var(--ease-out),
+        transform var(--duration-150) var(--ease-out);
+
+      :deep(.n-icon) {
+        font-size: 28px !important;
+      }
+
+      &:hover {
+        background-color: var(--apple-hover, var(--n-border-color));
+        transform: none;
+      }
+
+      &:active {
+        transform: scale(0.95);
+      }
+    }
+  }
+
+  .all .now-playing {
+    order: 2;
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-width: 0;
+    border-radius: 14px;
+    isolation: isolate;
+  }
+
+  .all .data {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    transform: none;
+
+    .pic {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 6px !important;
+      clip-path: inset(0 round 6px);
+      margin-right: 10px;
+      box-shadow: none;
+
+      // Zoom the artwork inside the fixed rounded frame. Scaling the frame
+      // itself left a visible dark edge around the artwork while hovering.
+      > img:first-child {
+        transform-origin: center;
+        transition: transform var(--duration-200) var(--ease-out);
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: inherit;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--duration-200) var(--ease-out);
+      }
+
+      .artwork-expand {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        opacity: 0;
+        transform: scale(0.84);
+        pointer-events: none;
+        transition:
+          opacity var(--duration-200) var(--ease-out),
+          transform var(--duration-200) var(--ease-out);
+      }
+
+      @media (hover: hover) {
+        &:hover > img:first-child {
+          transform: scale(1.12);
+        }
+
+        &:hover::after {
+          opacity: 1;
+        }
+
+        &:hover .artwork-expand {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+    }
+
+    .song {
+      font-size: 0.8125rem !important;
+      font-weight: 600 !important;
+      line-height: 1.25;
+    }
+
+    .artisrOrLrc {
+      margin-top: 1px !important;
+      color: var(--apple-secondary, var(--n-text-color-3));
+      font-size: 0.75rem !important;
+      line-height: 1.3;
+    }
+
+    .name {
+      transition:
+        filter var(--duration-200) var(--ease-out),
+        opacity var(--duration-200) var(--ease-out);
+    }
+  }
+
+  .desktop-progress-layer {
+    position: absolute;
+    // The bar starts a few pixels left of the title column; the time labels
+    // stay aligned with the title itself.
+    inset: 0 0 0 47px;
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: stretch;
+    padding: 0 2px 2px;
+    border-radius: 12px;
+    pointer-events: none;
+  }
+
+  .desktop-progress-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: transparent;
+    // Fade the wash out on every edge so the hover state never reads as a
+    // visible rounded card sitting on the player. The title itself is blurred
+    // by `.data .name`; a second backdrop-filter here would nest inside the
+    // player's own glass and darken the middle of the bar in Chromium.
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    mask-composite: intersect;
+    transition:
+      opacity var(--duration-200) var(--ease-out),
+      background-color var(--duration-200) var(--ease-out);
+  }
+
+  .desktop-progress {
+    position: relative !important;
+    z-index: 1;
+    display: grid !important;
+    grid-template-columns: 1fr;
+    grid-template-rows: 14px;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    height: 14px;
+    max-width: none;
+    margin: 0 !important;
+    padding: 0;
+    top: auto !important;
+    right: auto !important;
+    left: auto !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+
+    :deep(.time-elapsed),
+    :deep(.time-duration) {
+      display: none;
+      align-items: center;
+      min-width: 0;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      outline: 0 !important;
+      background: transparent !important;
+      color: var(--apple-secondary, var(--n-text-color-3)) !important;
+      font-size: 0.6875rem !important;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    :deep(.time-duration) {
+      justify-content: flex-end;
+    }
+
+    :deep(.vue-slider) {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      min-width: 0;
+      height: 4px !important;
+      padding: 0 !important;
+    }
+
+    :deep(.vue-slider-rail) {
+      height: 4px !important;
+      border-radius: 999px !important;
+      background-color: color-mix(in srgb, var(--apple-text) 24%, transparent) !important;
+    }
+
+    :deep(.vue-slider-process) {
+      height: 4px !important;
+      border-radius: 999px !important;
+      background: var(--apple-text, var(--n-text-color)) !important;
+    }
+
+    :deep(.vue-slider-rail .vue-slider-dot) {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    :deep(.vue-slider-dot-tooltip-wrapper) {
+      display: none !important;
+    }
+  }
+
+  @media (hover: hover) {
+    .desktop-progress-layer:has(.desktop-progress:hover),
+    .desktop-progress-layer:has(.desktop-progress:focus-within) {
+      align-items: flex-end;
+    }
+
+    .desktop-progress-layer:has(.desktop-progress:hover)::before,
+    .desktop-progress-layer:has(.desktop-progress:focus-within)::before {
+      opacity: 1;
+      background: color-mix(in srgb, var(--apple-text) 5%, transparent);
+    }
+
+    .all .now-playing:has(.desktop-progress:hover) .data .name,
+    .all .now-playing:has(.desktop-progress:focus-within) .data .name {
+      filter: blur(6px);
+      opacity: 0.45;
+    }
+
+    .desktop-progress-layer:has(.desktop-progress:hover) .desktop-progress,
+    .desktop-progress-layer:has(.desktop-progress:focus-within) .desktop-progress {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 10px 6px;
+      align-content: end;
+      row-gap: 4px;
+      height: 30px;
+      box-sizing: border-box;
+      // Keep the hover bar's bottom edge on the same baseline as the normal
+      // 4px bar (the taller 6px bar grows upward, not downward).
+      padding-bottom: 5px;
+
+      :deep(.time-elapsed) {
+        display: inline-flex !important;
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+        margin-left: 3px !important;
+      }
+
+      :deep(.time-duration) {
+        display: inline-flex !important;
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+      }
+
+      :deep(.vue-slider) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        height: 6px !important;
+      }
+
+      :deep(.vue-slider-rail),
+      :deep(.vue-slider-process) {
+        height: 6px !important;
+      }
+    }
+  }
+
+  .all .menu {
+    order: 3;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    gap: 4px;
+    padding-right: 2px;
+    overflow: hidden;
+    color: var(--apple-secondary, var(--n-text-color-3));
+
+    .n-icon {
+      padding: 5px;
+      border-radius: 50%;
+      color: var(--apple-secondary, var(--n-text-color-3));
+      font-size: 20px !important;
+      transition:
+        color var(--duration-150) var(--ease-out),
+        background-color var(--duration-150) var(--ease-out);
+    }
+
+    .n-icon:hover {
+      color: var(--apple-text, var(--n-text-color)) !important;
+      background-color: var(--apple-hover, var(--n-border-color)) !important;
+    }
+
+    .like .n-icon {
+      padding: 6px;
+    }
+
+    // The listen-together button joins the same hover treatment as the
+    // transport buttons. Its inactive state is a plain 34px circular icon
+    // button; an active room keeps its pill + label but gets the same mask.
+    :deep(.listen-together-status) {
+      border-radius: var(--radius-pill) !important;
+      transition:
+        color var(--duration-150) var(--ease-out),
+        background-color var(--duration-150) var(--ease-out) !important;
+    }
+
+    :deep(.listen-together-status:hover) {
+      color: var(--apple-text, var(--n-text-color)) !important;
+      background-color: var(--apple-hover, var(--n-border-color)) !important;
+    }
+
+    :deep(.listen-together-status.inactive) {
+      width: 34px;
+      height: 34px;
+      padding: 0 !important;
+      justify-content: center;
+      gap: 0;
+      border-radius: 50% !important;
+      color: var(--apple-secondary, var(--n-text-color-3)) !important;
+      background-color: transparent !important;
+    }
+
+    :deep(.listen-together-status.inactive:hover) {
+      color: var(--apple-text, var(--n-text-color)) !important;
+      background-color: var(--apple-hover, var(--n-border-color)) !important;
+    }
+
+    .add-playlist,
+    .pattern,
+    .playlist,
+    .volume {
+      margin-left: 0;
+    }
+
+    .playlist.open .n-icon {
+      color: var(--apple-blue, var(--main-color)) !important;
+      background-color: transparent !important;
+    }
+
+    .volume {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+    }
+  }
+
+  @media (min-width: 769px) and (max-width: 1320px) {
+    .all .menu .add-playlist {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 769px) and (max-width: 1120px) {
+    .all .menu .like {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 769px) and (max-width: 1040px) {
+    .all .menu .listen-together-status {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(var(--app-tab-bar-height) + 8px);
+    height: 62px;
+    box-sizing: border-box;
+    border: 1px solid var(--apple-player-border, rgba(255, 255, 255, 0.12)) !important;
+    border-radius: 16px !important;
+    background-color: var(--apple-player-bg, var(--app-shell-bg)) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: var(--apple-player-shadow, 0 10px 30px rgba(0, 0, 0, 0.3));
+    overflow: hidden;
+
+    .mobile-edge-progress {
+      display: flex !important;
+      top: auto !important;
+      bottom: 0 !important;
+      left: 18px !important;
+      right: 18px !important;
+      height: 5px !important;
+      align-items: center;
+      transform: none !important;
+      z-index: 4;
+
+      :deep(.vue-slider-rail) {
+        height: 4px !important;
+        border-radius: 999px !important;
+        background-color: color-mix(in srgb, var(--apple-text) 20%, transparent) !important;
+      }
+
+      :deep(.vue-slider-process) {
+        height: 4px !important;
+        border-radius: 999px !important;
+        background: var(--apple-text) !important;
+      }
+
+      :deep(.vue-slider-rail .vue-slider-dot) {
+        opacity: 0 !important;
+      }
+    }
+
+    .desktop-progress-layer {
+      display: none !important;
+    }
+
+    .all {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 0;
+    }
+
+    .all .now-playing {
+      order: 1;
+      flex: 1 1 auto;
+      height: auto;
+      min-width: 0;
+    }
+
+    .all .data {
+      height: auto;
+    }
+
+    .all .control {
+      order: 2;
+      flex-direction: row;
+      height: auto;
+      margin-left: auto;
+    }
+
+    .all .control .transport-buttons {
+      height: auto;
+      gap: 4px;
+
+      .pattern {
+        display: none !important;
+      }
+    }
+
+    .all .control .transport-buttons .prev,
+    .all .control .transport-buttons .next {
+      display: flex;
+    }
+
+    .all .control .transport-buttons .play-state {
+      margin: 0 4px;
+    }
+
+    .all .menu {
+      order: 3;
+      height: auto;
+      padding-right: 0;
+      overflow: visible;
+
+      .volume,
+      .like,
+      .add-playlist {
+        display: none !important;
+      }
+    }
+  }
+
+  @media (max-width: 620px) {
+    .all .control .transport-buttons .prev,
+    .all .control .transport-buttons .next {
+      display: none;
     }
   }
 }

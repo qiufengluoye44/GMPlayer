@@ -97,10 +97,6 @@ const MIN_HEIGHT = 8;
 const INITIAL_INSET = (MAX_HEIGHT - MIN_HEIGHT) / 2;
 const MAX_BOUNCE_DISTANCE = 12;
 
-// Seek animation easing config
-const SEEK_EASING: [number, number, number, number] = [0.4, 0, 0.2, 1];
-const SEEK_DURATION = 0.3;
-
 const innerRef = ref<HTMLDivElement | null>(null);
 
 let rectCache: { left: number; width: number } | null = null;
@@ -109,9 +105,6 @@ let isDragging = false;
 let localTime = props.value;
 // Suppress click after drag — panEnd fires before click in the event sequence
 let lastPanEndTime = 0;
-// Track active seek animation so useAnimationFrame doesn't fight it
-let seekAnimControl: ReturnType<typeof animate> | null = null;
-
 // Motion values
 const progressMv = useMotionValue(0);
 const scaleX = useTransform(progressMv, [0, 1], [0, 1]);
@@ -151,29 +144,14 @@ watch(
     leaving.value = true;
     ghostScale.value = activeProgress;
     // The jump to the new song is not a seek: show where it is, under the ghost.
-    seekAnimControl?.stop();
-    seekAnimControl = null;
     progressMv.set(progressOf(localTime));
   },
 );
 
-// Animate progress to a target value with bezier easing (for seeks)
-const animateProgressTo = (p: number) => {
-  seekAnimControl?.stop();
-  seekAnimControl = animate(progressMv, p, {
-    type: "tween",
-    ease: SEEK_EASING,
-    duration: SEEK_DURATION,
-    onComplete: () => {
-      seekAnimControl = null;
-    },
-  });
-};
-
 // Sync external value → progress
 watch(
   () => [props.value, props.min, props.max],
-  ([val, min, max], oldArr) => {
+  ([val, min, max]) => {
     if (isDragging) return;
     const v = val as number;
     const mn = min as number;
@@ -182,18 +160,11 @@ watch(
     const range = mx - mn;
     const p = range > 0 ? Math.max(0, Math.min(1, (v - mn) / range)) : 0;
 
-    // Detect a seek: value jumped by more than 1.5s or min/max changed
-    const oldVal = oldArr ? (oldArr[0] as number) : v;
-    const jumped = Math.abs(v - oldVal) > 1.5;
     if (props.transitionPhase === "active") activeProgress = p;
-    if (jumped && !leaving.value) {
-      animateProgressTo(p);
-    } else {
-      // Normal playback tick — set directly (no animation)
-      if (!seekAnimControl) {
-        progressMv.set(p);
-      }
-    }
+    // Every clock change (background return, backend resync, track change or
+    // a user seek) lands on the real position in one frame; there is no
+    // catch-up tween anywhere.
+    progressMv.set(p);
   },
   { immediate: true },
 );
@@ -201,7 +172,7 @@ watch(
 // Frame-interpolated progress while playing
 // delta is in milliseconds (from performance.now() diffs), convert to seconds
 useAnimationFrame((_time: number, delta: number) => {
-  if (props.isPlaying && !isDragging && !seekAnimControl) {
+  if (props.isPlaying && !isDragging) {
     localTime += delta / 1000;
     if (localTime > props.max) localTime = props.max;
     const range = props.max - props.min;
@@ -227,8 +198,6 @@ const collapse = () => {
 // Pan handlers
 const handlePanStart = () => {
   isDragging = true;
-  seekAnimControl?.stop();
-  seekAnimControl = null;
   if (innerRef.value) {
     const r = innerRef.value.getBoundingClientRect();
     // info.point uses pageX, so convert rect.left to page coords
@@ -301,8 +270,8 @@ const handleClick = (event: MouseEvent) => {
   const newValue = props.min + relPos * (props.max - props.min);
   localTime = newValue;
 
-  // Animate to the clicked position with bezier easing
-  animateProgressTo(relPos);
+  // Jump straight to the clicked position; no smooth transition.
+  progressMv.set(relPos);
 
   emit("seekStart");
   emit("update:value", newValue);

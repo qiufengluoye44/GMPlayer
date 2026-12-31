@@ -91,6 +91,7 @@
         <n-icon size="20" :component="VolumeUpRound" />
       </template>
     </BouncingSlider>
+    <span class="volume-percent">{{ volumePercent }}%</span>
   </div>
 </template>
 
@@ -112,6 +113,10 @@ defineEmits<{
 
 const music = musicStore();
 const { persistData } = storeToRefs(music);
+const volumePercent = computed(() => {
+  const value = Number(persistData.value.playVolume);
+  return Math.round((Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1) * 100);
+});
 
 /**
  * An imported local file has no Netease comment thread.
@@ -216,7 +221,9 @@ const isLocalTrack = computed(() => Boolean(music.getPlaySongData?.local?.uri));
 
 .mobile-volume {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 6px;
   width: 100%;
   margin-top: 16px;
   mix-blend-mode: plus-lighter;
@@ -232,6 +239,15 @@ const isLocalTrack = computed(() => Boolean(music.getPlaySongData?.local?.uri));
     color: var(--main-cover-mix-color, rgb(239, 239, 239));
     opacity: 0.4;
     flex-shrink: 0;
+  }
+
+  .volume-percent {
+    color: var(--main-cover-mix-color, rgb(239, 239, 239));
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    opacity: 0.68;
+    mix-blend-mode: plus-lighter;
   }
 }
 

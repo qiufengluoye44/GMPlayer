@@ -124,14 +124,14 @@ const runThemeTransition = (apply, targetTheme = setting.getSiteTheme) => {
       Math.max(safeY, window.innerHeight - safeY),
     );
     const currentShellColor = getComputedStyle(root).getPropertyValue("--app-shell-bg").trim();
-    const nextShellColor = targetTheme === "dark" ? "#121216" : "#f2f2f4";
+    const nextShellColor = targetTheme === "dark" ? "#1c1c1e" : "#ffffff";
 
     root.style.setProperty("--theme-transition-x", `${safeX}px`);
     root.style.setProperty("--theme-transition-y", `${safeY}px`);
     root.style.setProperty("--theme-transition-radius", `${radius}px`);
     root.style.setProperty(
       "--theme-transition-old-bg",
-      currentShellColor || (targetTheme === "dark" ? "#f2f2f4" : "#121216"),
+      currentShellColor || (targetTheme === "dark" ? "#ffffff" : "#1c1c1e"),
     );
     root.style.setProperty("--theme-transition-new-bg", nextShellColor);
     delete root.dataset.themeTransitionOrigin;
@@ -176,48 +176,42 @@ const applyTheme = () => {
 
   if (setting.getSiteTheme === "light") {
     theme.value = null;
-    themeColorMeta?.setAttribute("content", "#f2f2f4");
-    setCssVariable("--message-bg", "rgba(255, 255, 255, 0.72)");
-    setCssVariable("--message-border", "rgba(0, 0, 0, 0.06)");
-    setCssVariable("--acrylic-bg", "rgba(255, 255, 255, 0.45)");
-    setCssVariable("--acrylic-border", "rgba(0, 0, 0, 0.04)");
-    setCssVariable("--app-shell-bg", "#f2f2f4");
-    setCssVariable("--app-shell-rgb", "242, 242, 244");
-    setCssVariable("--layout-bg", "#f2f2f4");
-    setCssVariable("--content-panel-bg", "#fff");
-    setCssVariable("--content-panel-border-base", "rgba(0, 0, 0, 0.12)");
-    setCssVariable("--content-panel-edge-shadow", "rgba(0, 0, 0, 0.08)");
-    setCssVariable("--content-panel-gradient-overlay", "rgba(255, 255, 255, 0.86)");
-    setCssVariable("--content-panel-hero-wash-opacity", "0.16");
-    setCssVariable("--content-panel-mid-wash-opacity", "0.075");
-    setCssVariable("--content-panel-side-wash-opacity", "0.045");
-    setCssVariable("--content-panel-wash-opacity", "0.04");
-    setCssVariable(
-      "--content-panel-shadow",
-      "inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 1px 0 0 rgba(255, 255, 255, 0.28)",
-    );
+    themeColorMeta?.setAttribute("content", "#ffffff");
+    setCssVariable("--message-bg", "rgba(255, 255, 255, 0.86)");
+    setCssVariable("--message-border", "rgba(0, 0, 0, 0.08)");
+    setCssVariable("--acrylic-bg", "rgba(255, 255, 255, 0.72)");
+    setCssVariable("--acrylic-border", "rgba(0, 0, 0, 0.08)");
+    setCssVariable("--app-shell-bg", "#ffffff");
+    setCssVariable("--app-shell-rgb", "255, 255, 255");
+    setCssVariable("--layout-bg", "#ffffff");
+    setCssVariable("--content-panel-bg", "#ffffff");
+    setCssVariable("--content-panel-border-base", "rgba(0, 0, 0, 0.08)");
+    setCssVariable("--content-panel-edge-shadow", "transparent");
+    setCssVariable("--content-panel-gradient-overlay", "rgba(255, 255, 255, 0.94)");
+    setCssVariable("--content-panel-hero-wash-opacity", "0.06");
+    setCssVariable("--content-panel-mid-wash-opacity", "0.03");
+    setCssVariable("--content-panel-side-wash-opacity", "0.02");
+    setCssVariable("--content-panel-wash-opacity", "0.02");
+    setCssVariable("--content-panel-shadow", "none");
   } else if (setting.getSiteTheme === "dark") {
     theme.value = darkTheme;
-    themeColorMeta?.setAttribute("content", "#121216");
-    setCssVariable("--message-bg", "rgba(48, 48, 51, 0.72)");
-    setCssVariable("--message-border", "rgba(255, 255, 255, 0.08)");
-    setCssVariable("--acrylic-bg", "rgba(24, 24, 28, 0.45)");
-    setCssVariable("--acrylic-border", "rgba(255, 255, 255, 0.04)");
-    setCssVariable("--app-shell-bg", "#121216");
-    setCssVariable("--app-shell-rgb", "18, 18, 22");
-    setCssVariable("--layout-bg", "#121216");
-    setCssVariable("--content-panel-bg", "#18181c");
-    setCssVariable("--content-panel-border-base", "rgba(255, 255, 255, 0.14)");
-    setCssVariable("--content-panel-edge-shadow", "rgba(0, 0, 0, 0.42)");
-    setCssVariable("--content-panel-gradient-overlay", "rgba(24, 24, 28, 0.62)");
-    setCssVariable("--content-panel-hero-wash-opacity", "0.42");
-    setCssVariable("--content-panel-mid-wash-opacity", "0.18");
-    setCssVariable("--content-panel-side-wash-opacity", "0.22");
-    setCssVariable("--content-panel-wash-opacity", "0.24");
-    setCssVariable(
-      "--content-panel-shadow",
-      "inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 1px 0 0 rgba(255, 255, 255, 0.035)",
-    );
+    themeColorMeta?.setAttribute("content", "#1c1c1e");
+    setCssVariable("--message-bg", "rgba(44, 44, 46, 0.88)");
+    setCssVariable("--message-border", "rgba(255, 255, 255, 0.1)");
+    setCssVariable("--acrylic-bg", "rgba(28, 28, 30, 0.72)");
+    setCssVariable("--acrylic-border", "rgba(255, 255, 255, 0.08)");
+    setCssVariable("--app-shell-bg", "#1c1c1e");
+    setCssVariable("--app-shell-rgb", "28, 28, 30");
+    setCssVariable("--layout-bg", "#1c1c1e");
+    setCssVariable("--content-panel-bg", "#1c1c1e");
+    setCssVariable("--content-panel-border-base", "rgba(255, 255, 255, 0.08)");
+    setCssVariable("--content-panel-edge-shadow", "transparent");
+    setCssVariable("--content-panel-gradient-overlay", "rgba(28, 28, 30, 0.78)");
+    setCssVariable("--content-panel-hero-wash-opacity", "0.18");
+    setCssVariable("--content-panel-mid-wash-opacity", "0.08");
+    setCssVariable("--content-panel-side-wash-opacity", "0.08");
+    setCssVariable("--content-panel-wash-opacity", "0.1");
+    setCssVariable("--content-panel-shadow", "none");
   }
 };
 
@@ -255,16 +249,13 @@ const applyThemeMode = (mode) => {
   }
 };
 
-// 配置主题色
-const changeThemeColor = (val) => {
-  let color = null;
-  if (val !== "custom") {
-    color = themeColorData[val];
-    console.log("当前主题色：" + val, color);
-    setting.themeData = color;
-  } else {
-    color = setting.themeData;
-    console.log("当前主题色为自定义：" + val, color);
+// 配置主题色：外观锁定为 Apple Music 蓝，其它颜色和自定义主题不再生效。
+const LOCKED_THEME_TYPE = "blue";
+const changeThemeColor = () => {
+  const color = themeColorData[LOCKED_THEME_TYPE];
+  if (setting.themeType !== LOCKED_THEME_TYPE) setting.themeType = LOCKED_THEME_TYPE;
+  if (setting.themeData?.label !== LOCKED_THEME_TYPE) {
+    setting.themeData = { ...color };
   }
   accentColors.value = color;
 };

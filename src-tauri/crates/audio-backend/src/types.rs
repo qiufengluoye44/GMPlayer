@@ -62,7 +62,7 @@ impl Default for AutoMixConfig {
             crossfade_duration: 8.0,
             bpm_match: true,
             beat_align: true,
-            volume_norm: true,
+            volume_norm: false,
             transition_effects: true,
             vocal_guard: true,
             emotional_transition: true,

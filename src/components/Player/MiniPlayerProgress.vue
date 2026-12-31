@@ -12,7 +12,7 @@
 -->
 <template>
   <div class="slider">
-    <span>{{ music.getPlaySongTime.songTimePlayed }}</span>
+    <span class="time-elapsed">{{ music.getPlaySongTime.songTimePlayed }}</span>
     <vue-slider
       v-model="sliderPercent"
       @drag-start="sliderDragStart"
@@ -20,9 +20,10 @@
       @drag-end="sliderDragEnd"
       @change="songTimeSliderUpdate"
       @click.stop
-      :tooltip="'active'"
+      :tooltip="showTooltip ? 'active' : false"
       :process="sliderSegments"
       :lazy="true"
+      :duration="0"
       :use-keyboard="false"
     >
       <template v-slot:tooltip>
@@ -31,7 +32,7 @@
         </div>
       </template>
     </vue-slider>
-    <span>{{ music.getPlaySongTime.songTimeDuration }}</span>
+    <span class="time-duration">{{ music.getPlaySongTime.songTimeDuration }}</span>
   </div>
 </template>
 
@@ -45,6 +46,15 @@ import "vue-slider-component/theme/default.css";
 
 const music = musicStore();
 const listenTogether = listenTogetherStore();
+
+withDefaults(
+  defineProps<{
+    showTooltip?: boolean;
+  }>(),
+  {
+    showTooltip: true,
+  },
+);
 
 const isSliderDragging = ref(false);
 const pendingSliderPercent = ref<number | null>(null);

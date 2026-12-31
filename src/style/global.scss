@@ -51,11 +51,11 @@ textarea,
   --font-family-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
   --font-size-caption: 0.75rem;
   --font-size-footnote: 0.8125rem;
-  --font-size-body: 0.9375rem;
+  --font-size-body: 0.875rem;
   --font-size-callout: 1rem;
-  --font-size-title-small: 1.25rem;
-  --font-size-title: 1.5rem;
-  --font-size-large-title: 2rem;
+  --font-size-title-small: 1rem;
+  --font-size-title: 1.25rem;
+  --font-size-large-title: 2.5rem;
   --line-height-body: 1.5;
   --line-height-heading: 1.2;
 
@@ -98,11 +98,11 @@ textarea,
      这里保留分级 scale 供小元件用，但把主要面板/控件拉平到 Miuix 的手感：
      面板 20→16、控件 10→12（介于 Apple 的 10 与 Miuix 的 16 之间）。 */
   --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-panel: 16px;
-  --radius-control: 12px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-panel: 12px;
+  --radius-control: 8px;
   --radius-pill: 999px;
 
   /* Elevation — 统一阴影层级，配合 --ease-out 做 hover 抬升 */
@@ -134,7 +134,7 @@ textarea,
   --blur-md: 16px;
   --blur-lg: 24px;
   --acrylic-blur: 18px;
-  --app-shell-bg: #f2f2f4;
+  --app-shell-bg: #ffffff;
   /* naive-ui 只在 NCard / NLayout 的 embedded 变体上定义 --n-color-embedded，
      普通节点里读它会 var() 解析失败：对 color 这类继承属性，失败等于回落成继承值。
      播放栏正是这么用的（选中/hover 时字形要以「底板色」从强调色色块里挖出来），
@@ -142,17 +142,17 @@ textarea,
      在这里补一个全局兜底：naive 组件自身仍会用内联变量覆盖它，互不影响。
      跟随 --app-shell-bg，因此深浅色主题自动生效（Provider 在运行时改写它）。 */
   --n-color-embedded: var(--app-shell-bg);
-  --app-shell-rgb: 242, 242, 244;
+  --app-shell-rgb: 255, 255, 255;
   --layout-bg: var(--app-shell-bg);
-  --content-panel-bg: #fff;
-  --content-panel-edge-shadow: rgba(0, 0, 0, 0.08);
-  --content-panel-gradient-overlay: rgba(255, 255, 255, 0.86);
-  --content-panel-hero-wash-opacity: 0.16;
-  --content-panel-mid-wash-opacity: 0.075;
-  --content-panel-side-wash-opacity: 0.045;
-  --content-panel-wash-opacity: 0.04;
-  --app-shell-top-gap: 6px;
-  --app-shell-side-gap: 8px;
+  --content-panel-bg: #ffffff;
+  --content-panel-edge-shadow: transparent;
+  --content-panel-gradient-overlay: rgba(255, 255, 255, 0.94);
+  --content-panel-hero-wash-opacity: 0.06;
+  --content-panel-mid-wash-opacity: 0.03;
+  --content-panel-side-wash-opacity: 0.02;
+  --content-panel-wash-opacity: 0.02;
+  --app-shell-top-gap: 0px;
+  --app-shell-side-gap: 0px;
   --app-floating-control-top: calc(var(--app-shell-top-gap) + 6px);
   --app-floating-control-inset: calc(var(--app-shell-side-gap) + 6px);
   --app-drag-region-height: 42px;
@@ -169,7 +169,7 @@ textarea,
   /* 底部 chrome 几何 — 单一事实来源。移动端 MiniPlayer / TabBar / 底栏玻璃 /
      滚动容器内边距 / BackTop 全部由此派生，避免各处重复硬编码 56 与 70 后彼此漂移。
      --app-tab-bar-height 已经含 safe-area-bottom，消费方不要再加一次。 */
-  --app-player-bar-height: 70px;
+  --app-player-bar-height: 68px;
   --app-tab-bar-height: 0px;
   --app-bottom-chrome: 0px;
   --app-bottom-chrome-with-player: var(--app-player-bar-height);
@@ -194,12 +194,49 @@ textarea,
   -webkit-text-size-adjust: 100%;
 }
 
+/* Apple Music Web surface tokens — shared by the shell and routed views. */
+html[data-theme="light"] {
+  --apple-bg: #ffffff;
+  --apple-sidebar-bg: #ffffff;
+  --apple-elevated: #f5f5f7;
+  --apple-card-bg: #f2f2f7;
+  --apple-hover: rgba(0, 0, 0, 0.045);
+  --apple-selected: #e8e8ed;
+  --apple-separator: rgba(0, 0, 0, 0.08);
+  --apple-text: #1d1d1f;
+  --apple-secondary: #6e6e73;
+  --apple-tertiary: #86868b;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+  --apple-player-bg: rgba(250, 250, 252, 0.88);
+  --apple-player-border: rgba(0, 0, 0, 0.08);
+  --apple-player-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="dark"] {
+  --apple-bg: #1c1c1e;
+  --apple-sidebar-bg: #1c1c1e;
+  --apple-elevated: #2c2c2e;
+  --apple-card-bg: #2c2c2e;
+  --apple-hover: rgba(255, 255, 255, 0.07);
+  --apple-selected: #3a3a3c;
+  --apple-separator: rgba(255, 255, 255, 0.1);
+  --apple-text: #f5f5f7;
+  --apple-secondary: #a1a1a6;
+  --apple-tertiary: #8e8e93;
+  --apple-blue: #0a84ff;
+  --apple-blue-hover: #409cff;
+  --apple-player-bg: rgba(44, 44, 46, 0.88);
+  --apple-player-border: rgba(255, 255, 255, 0.12);
+  --apple-player-shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
+}
+
 /* 移动端外壳始终带底部 TabBar，且要在其内部预留 home indicator / 手势条的高度。
    BackTop 会 teleport 到 <body>，取不到 .app-layout 上的 --layout-content-bottom，
    所以这几个量必须挂在 :root 上它才读得到。 */
 @media (max-width: 768px) {
   :root {
-    --font-size-body: 1.0625rem;
+    --font-size-body: 1rem;
     --control-height: var(--control-touch-size);
     --app-tab-bar-height: calc(56px + var(--app-safe-area-bottom, 0px));
     --app-bottom-chrome: var(--app-tab-bar-height);
@@ -256,13 +293,13 @@ textarea,
 /* 深色模式语义 token — 边框/蒙层换白色基调，阴影加深保证层级仍可读 */
 html[data-theme="dark"] {
   --text-primary: #f5f5f7;
-  --text-secondary: #c7c7cc;
-  --text-tertiary: #ababb2;
-  --surface-content: #18181c;
-  --surface-elevated: #26262b;
-  --material-regular-bg: rgba(38, 38, 43, 0.88);
-  --material-solid-bg: #26262b;
-  --material-border: rgba(255, 255, 255, 0.14);
+  --text-secondary: #a1a1a6;
+  --text-tertiary: #8e8e93;
+  --surface-content: #1c1c1e;
+  --surface-elevated: #2c2c2e;
+  --material-regular-bg: rgba(44, 44, 46, 0.84);
+  --material-solid-bg: #2c2c2e;
+  --material-border: rgba(255, 255, 255, 0.1);
   --material-highlight: rgba(255, 255, 255, 0.12);
   --border-color: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.16);
@@ -311,12 +348,12 @@ body {
    与这里同值，因此不需要改动八个模板。 */
 .s-label,
 .detail-kind {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-label);
-  line-height: 1;
+  font-family: var(--font-family-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 0;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 /* 宽字距只在拉丁文下成立：中文标签在 0.14em 下会散成散点。 */
@@ -327,7 +364,7 @@ html[lang^="en"] :is(.s-label, .detail-kind) {
 /* 等宽 + 表格数字：序号、时长、计数。
    等宽栈里没有 CJK 字形，汉字会自然回落到 UI 字体，所以只影响数字本身。 */
 .s-num {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-ui);
   font-variant-numeric: tabular-nums;
 }
 
@@ -543,8 +580,8 @@ html[lang^="en"] :is(.s-label, .detail-kind) {
   .head-title {
     margin: 0;
     min-width: 0;
-    font-size: var(--font-size-title);
-    font-weight: 600;
+    font-size: 1.375rem;
+    font-weight: 700;
     line-height: var(--line-height-heading);
     letter-spacing: -0.02em;
     color: var(--n-text-color);

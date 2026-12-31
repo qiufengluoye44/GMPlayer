@@ -16,12 +16,12 @@
     "primaryColorPressed": "#ff6b00"
   },
   "blue": {
-    "name": "深海蓝梦",
+    "name": "Apple Music 蓝",
     "label": "blue",
-    "primaryColor": "#3b5998",
-    "primaryColorHover": "#5475a3",
-    "primaryColorSuppl": "#8b9dc3",
-    "primaryColorPressed": "#2d4373"
+    "primaryColor": "#0a84ff",
+    "primaryColorHover": "#409cff",
+    "primaryColorSuppl": "#409cff",
+    "primaryColorPressed": "#0071e3"
   },
   "pink": {
     "name": "粉色梦幻",

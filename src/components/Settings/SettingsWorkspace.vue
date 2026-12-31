@@ -14,14 +14,6 @@
             {{ t("setting.themeType") }}
             <span class="tip">{{ t("setting.themeTypeTip") }}</span>
           </div>
-          <n-button
-            v-if="themeType !== 'red'"
-            strong
-            secondary
-            @click="changeThemeColor(null, true)"
-          >
-            {{ t("general.name.restore") }}
-          </n-button>
         </div>
         <n-grid
           class="color-select"
@@ -33,30 +25,38 @@
           <n-grid-item v-for="item in themeColorList" :key="item.label">
             <button
               type="button"
+              :disabled="item.label !== 'blue'"
+              :title="item.label !== 'blue' ? t('setting.themeTypeLocked') : undefined"
               :style="{
                 '--color': item.primaryColor,
                 '--on-color': textOnColor(item.primaryColor, swatchBackground),
               }"
-              :class="['color-item', { check: item.label === themeType }]"
+              :class="[
+                'color-item',
+                { check: item.label === themeType, locked: item.label !== 'blue' },
+              ]"
               :aria-pressed="item.label === themeType"
               @click="changeThemeColor(item)"
             >
               <span>{{ language === "zh-CN" ? item.name : item.label }}</span>
+              <n-icon v-if="item.label !== 'blue'" class="color-lock" :component="LockRound" />
             </button>
           </n-grid-item>
           <n-grid-item>
             <button
               type="button"
-              :class="['color-item', { check: themeType === 'custom' }]"
+              disabled
+              :title="t('setting.themeTypeLocked')"
+              :class="['color-item', 'locked']"
               :style="{
                 '--color': themeData.primaryColor,
                 '--on-color': textOnColor(themeData.primaryColor, swatchBackground),
               }"
-              :aria-pressed="themeType === 'custom'"
+              :aria-pressed="false"
               aria-haspopup="dialog"
-              @click="openThemeCustom"
             >
               <span>{{ t("general.name.customTheme") }}</span>
+              <n-icon class="color-lock" :component="LockRound" />
             </button>
           </n-grid-item>
         </n-grid>
@@ -234,7 +234,8 @@
 </template>
 
 <script setup lang="ts">
-import { NCheckbox, NText } from "naive-ui";
+import { NCheckbox, NIcon, NText } from "naive-ui";
+import { LockRound } from "@vicons/material";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { settingStore } from "@/store";
@@ -331,45 +332,15 @@ const handleActiveUpdate = (key: string) => {
   emit("update:active", key);
 };
 
-const openThemeCustom = () => {
-  showThemeCustom.value = true;
-  customColorData.value = {
-    primaryColor: themeData.value.primaryColor,
-    primaryColorHover: themeData.value.primaryColorHover,
-    primaryColorSuppl: themeData.value.primaryColorSuppl,
-    primaryColorPressed: themeData.value.primaryColorPressed,
-  };
-};
-
 const setThemeCustom = () => {
-  themeType.value = "custom";
-  themeData.value = {
-    label: "custom",
-    name: t("general.name.customTheme"),
-    ...customColorData.value,
-  };
-  showThemeCustom.value = false;
+  // Theme colours are locked to Apple Music Blue.
+  return;
 };
 
 const changeThemeColor = (data: ThemeColorItem | null, reset = false) => {
-  if (reset) {
-    $dialog.warning({
-      class: "s-dialog",
-      title: t("general.name.restore"),
-      content: t("setting.themeTypeDialog"),
-      positiveText: t("general.name.restore"),
-      negativeText: t("general.dialog.cancel"),
-      onPositiveClick: () => {
-        $message.success(t("other.cleanAll"));
-        themeType.value = "red";
-      },
-    });
-    return;
-  }
-
-  if (!data) return;
+  if (reset || !data || data.label !== "blue") return;
   $message.success(t("setting.themeChange", { name: data.name }));
-  themeType.value = data.label;
+  themeType.value = "blue";
 };
 
 const resetApp = () => {
@@ -558,6 +529,21 @@ const handleAction = (key: string) => {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
   }
+}
+
+.color-select .color-item.locked,
+.color-select .color-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  filter: saturate(0.55);
+  transform: none !important;
+}
+
+.color-select .color-item .color-lock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0.9;
 }
 
 .settings-form {

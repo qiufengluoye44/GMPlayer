@@ -174,6 +174,7 @@ declare module 'vue' {
     TitleBar: typeof import('./src/components/TitleBar/index.vue')['default']
     UserLists: typeof import('./src/components/DataList/UserLists.vue')['default']
     VideoLists: typeof import('./src/components/DataList/VideoLists.vue')['default']
+    VolumeControl: typeof import('./src/components/Player/VolumeControl.vue')['default']
     WindowControls: typeof import('./src/components/TitleBar/WindowControls.vue')['default']
   }
 }

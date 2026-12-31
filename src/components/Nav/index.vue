@@ -26,24 +26,56 @@
           <n-icon size="22" :component="Right" />
         </button>
       </div>
+      <div v-else class="mobile-brand">
+        <span class="mobile-brand-mark" aria-hidden="true">♪</span>
+        <span class="mobile-brand-name">GMPlayer</span>
+      </div>
     </div>
     <div class="right">
       <SearchInp v-if="showNavSearch" location="nav" class="nav-search" />
-      <button
-        type="button"
-        class="action-icon"
-        :aria-label="$t('setting.theme')"
-        @click="toggleTheme"
+      <n-popover
+        trigger="click"
+        placement="bottom-end"
+        :show-arrow="false"
+        :style="{
+          padding: '0',
+          backgroundColor: 'transparent',
+          boxShadow: 'none',
+          border: 'none',
+        }"
       >
-        <n-icon size="18" :component="setting.getSiteTheme === 'light' ? Moon : SunOne" />
-      </button>
+        <template #trigger>
+          <button
+            type="button"
+            class="action-icon"
+            :aria-label="themeModeLabel"
+            :title="themeModeLabel"
+          >
+            <n-icon size="18" :component="themeModeIcon" />
+          </button>
+        </template>
+        <div class="theme-mode-menu" role="menu" :aria-label="$t('setting.theme')">
+          <button
+            v-for="mode in themeModes"
+            :key="mode.value"
+            type="button"
+            role="menuitem"
+            :class="['theme-mode-option', { active: setting.themeMode === mode.value }]"
+            @click="chooseThemeMode(mode.value)"
+          >
+            <n-icon size="16" :component="mode.icon" />
+            <span>{{ t(mode.label) }}</span>
+          </button>
+        </div>
+      </n-popover>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { NIcon } from "naive-ui";
-import { Left, Right, Moon, SunOne } from "@icon-park/vue-next";
+import { NIcon, NPopover } from "naive-ui";
+import { Left, Right } from "@icon-park/vue-next";
+import { BrightnessAutoRound, DarkModeRound, LightModeRound } from "@vicons/material";
 import { settingStore } from "@/store";
 import { useRouter } from "vue-router";
 import SearchInp from "@/components/SearchInp/index.vue";
@@ -82,22 +114,32 @@ onMounted(async () => {
 });
 onUnmounted(() => compactViewportQuery.removeEventListener("change", updateCompactViewport));
 
-const toggleTheme = (event: MouseEvent) => {
+const themeModes = [
+  { value: "system", label: "setting.themeModeSystem", icon: BrightnessAutoRound },
+  { value: "light", label: "nav.avatar.light", icon: LightModeRound },
+  { value: "dark", label: "nav.avatar.dark", icon: DarkModeRound },
+] as const;
+const themeModeIcon = computed(
+  () => themeModes.find((mode) => mode.value === setting.themeMode)?.icon ?? BrightnessAutoRound,
+);
+const themeModeLabel = computed(() =>
+  t(
+    themeModes.find((mode) => mode.value === setting.themeMode)?.label ?? "setting.themeModeSystem",
+  ),
+);
+const chooseThemeMode = (mode: "system" | "light" | "dark") => {
+  if (mode === setting.themeMode) return;
+  // Start the circular theme transition at the theme button itself instead of
+  // the viewport centre.
   const root = document.documentElement;
-  const target = event.currentTarget;
-  const rect = target instanceof Element ? target.getBoundingClientRect() : null;
-  const x = event.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
-  const y = event.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+  const trigger = document.querySelector<HTMLElement>(".app-nav-overlay .action-icon");
+  const rect = trigger?.getBoundingClientRect();
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
   root.style.setProperty("--theme-transition-x", `${x}px`);
   root.style.setProperty("--theme-transition-y", `${y}px`);
   root.dataset.themeTransitionOrigin = "custom";
-
-  const nextTheme = setting.getSiteTheme === "light" ? "dark" : "light";
-  if (typeof window.$setSiteThemeWithTransition === "function") {
-    window.$setSiteThemeWithTransition(nextTheme);
-  } else {
-    setting.setSiteTheme(nextTheme);
-  }
+  setting.themeMode = mode;
 };
 </script>
 
@@ -204,17 +246,12 @@ nav {
       backdrop-filter: var(--material-filter);
       transition:
         background-color var(--duration-200) var(--ease-out),
-        transform var(--duration-200) var(--ease-out),
         color var(--duration-200) var(--ease-out);
 
       @media (hover: hover) {
         &:hover {
           background-color: color-mix(in srgb, var(--material-regular-bg) 94%, var(--text-primary));
         }
-      }
-
-      &:active {
-        transform: scale(0.95);
       }
     }
 
@@ -342,6 +379,35 @@ nav {
     }
   }
 
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    pointer-events: auto;
+    min-width: 0;
+    color: var(--apple-text, var(--text-primary));
+
+    .mobile-brand-mark {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--apple-blue, var(--main-color));
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .mobile-brand-name {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+  }
+
   @media (max-width: 768px) {
     .left {
       min-width: 0;
@@ -350,6 +416,53 @@ nav {
     .right {
       flex: 0 0 auto;
     }
+  }
+}
+
+.theme-mode-menu {
+  width: 172px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--apple-separator, rgba(128, 128, 128, 0.16));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--apple-elevated, #2c2c2e) 86%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+}
+
+.theme-mode-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--apple-text, var(--text-primary));
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-150) var(--ease-out),
+    color var(--duration-150) var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--apple-hover, rgba(128, 128, 128, 0.14));
+    }
+  }
+
+  &.active {
+    background: var(--apple-selected, rgba(128, 128, 128, 0.2));
+    color: var(--apple-blue, var(--main-color));
+    font-weight: 600;
   }
 }
 </style>

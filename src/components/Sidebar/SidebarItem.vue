@@ -33,9 +33,9 @@ defineEmits(["navigate"]);
   grid-template-columns: var(--sidebar-item-slot, 40px) minmax(0, 1fr);
   align-items: center;
   width: 100%;
-  min-height: 32px;
+  min-height: 36px;
   padding: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--sidebar-control-radius, 10px);
   text-decoration: none;
   color: var(--sidebar-text, var(--n-text-color));
   transition:
@@ -61,15 +61,12 @@ defineEmits(["navigate"]);
   }
 
   &.router-link-active {
-    color: var(--sidebar-accent, var(--main-color));
-    background-color: var(
-      --sidebar-active-bg,
-      color-mix(in srgb, var(--main-color) 14%, transparent)
-    );
-    font-weight: 600;
+    color: var(--sidebar-text, var(--n-text-color));
+    background-color: var(--sidebar-active-bg, var(--surface-selected));
+    font-weight: 500;
 
     .sidebar-item-icon {
-      color: var(--sidebar-accent, var(--main-color));
+      color: var(--apple-blue, var(--sidebar-accent, var(--main-color)));
     }
   }
 }
@@ -78,7 +75,7 @@ defineEmits(["navigate"]);
   position: relative;
   width: var(--sidebar-item-slot, 40px);
   min-width: var(--sidebar-item-slot, 40px);
-  height: 32px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,6 +93,7 @@ defineEmits(["navigate"]);
 }
 
 .sidebar-item-icon {
+  color: var(--apple-blue, var(--sidebar-accent, var(--main-color)));
   transition:
     color var(--duration-150) var(--ease-out),
     transform var(--duration-300) var(--ease-out);
@@ -104,8 +102,8 @@ defineEmits(["navigate"]);
 .sidebar-item-label {
   min-width: 0;
   padding-right: 10px;
-  font-size: var(--font-size-footnote);
-  line-height: 18px;
+  font-size: 0.875rem;
+  line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;

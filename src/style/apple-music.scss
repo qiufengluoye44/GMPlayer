@@ -1,0 +1,1139 @@
+/*
+ * Apple Music Web visual language.
+ *
+ * The app already has its own functional components; this layer supplies the
+ * shared surface, typography and component skins so every routed view follows
+ * the current Apple Music web shell without replacing GMPlayer's features.
+ */
+
+/* ── Shell ─────────────────────────────────────────────────────────── */
+
+.app-body {
+  background-color: var(--apple-bg, var(--app-shell-bg)) !important;
+}
+
+.app-layout-wrapper {
+  background-color: var(--apple-bg, var(--app-shell-bg)) !important;
+}
+
+.app-body .app-layout {
+  --content-stage-padding-x: 28px;
+  --content-stage-padding-right: 28px;
+  --content-stage-padding-y: 0px;
+  --content-stage-padding-top: 0px;
+  --content-sticky-top: 60px;
+  --content-sticky-bottom: 0px;
+  --content-scrollbar-right: 10px;
+  --player-right-inset: 0px;
+  --layout-content-bottom: 0px;
+  --content-panel-height: 100vh;
+  background-color: var(--apple-bg, var(--app-shell-bg)) !important;
+}
+
+.app-body .app-layout.player-visible {
+  --layout-content-bottom: 0px;
+}
+
+@media (min-width: 769px) {
+  .app-body .app-layout:not(.player-visible) {
+    --content-stage-padding-y: 0px;
+  }
+}
+
+.app-body .content-panel-frame,
+.app-body .content-top-shadow {
+  display: none !important;
+}
+
+.app-body .n-layout-content {
+  top: 0 !important;
+  bottom: 0 !important;
+  clip-path: none !important;
+  background: transparent !important;
+}
+
+.app-body .content-stage {
+  padding: 0 !important;
+  min-height: 100vh;
+}
+
+.app-body .main {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 60px clamp(16px, 2.2vw, 32px) 116px !important;
+  background: transparent !important;
+}
+
+.app-body .main.settings-main {
+  height: 100vh !important;
+  min-height: 100vh !important;
+  max-height: 100vh !important;
+  padding: 60px clamp(16px, 2.2vw, 32px) 96px !important;
+}
+
+.app-body .queue-column {
+  height: calc(100vh - 60px);
+  top: 60px;
+}
+
+/* Top navigation sits flush on the page instead of floating glass pills. */
+.app-body .app-nav-overlay {
+  top: 0 !important;
+  left: var(--sidebar-width, 256px) !important;
+  right: 0 !important;
+  height: 56px;
+  padding: 10px clamp(16px, 2.2vw, 32px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--apple-bg) 72%, transparent) !important;
+  border-bottom: 1px solid var(--apple-separator, rgba(128, 128, 128, 0.18));
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  transition: left 0.22s ease-in-out;
+}
+
+.app-body .app-nav-overlay .nav {
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+}
+
+.app-body .app-nav-overlay .controls {
+  gap: 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app-body .app-nav-overlay .controls .n-icon {
+  color: var(--apple-secondary);
+  width: 30px !important;
+  height: 30px !important;
+  padding: 4px !important;
+  border-radius: 50% !important;
+}
+
+.app-body .app-nav-overlay .controls .n-icon:hover {
+  color: var(--apple-text);
+  background: var(--apple-hover) !important;
+}
+
+.app-body .app-nav-overlay .right .action-icon {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--apple-secondary);
+}
+
+.app-body .app-nav-overlay .right .action-icon:hover {
+  color: var(--apple-text);
+  background: var(--apple-hover) !important;
+}
+
+.app-body .app-nav-overlay .layer-back {
+  color: var(--apple-blue) !important;
+  font-weight: 500;
+}
+
+/* ── Typography / shared atoms ─────────────────────────────────────── */
+
+.app-body :where(h1, h2, h3, h4) {
+  letter-spacing: -0.025em;
+}
+
+.app-body .s-label,
+.app-body .detail-kind {
+  color: var(--apple-secondary);
+  font-family: var(--font-family-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-body .s-num {
+  font-family: var(--font-family-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-body .home-section-head .head-title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.app-body .home-section-head .head-more {
+  color: var(--apple-secondary);
+  font-size: 0.8125rem;
+  padding: 4px 6px;
+}
+
+/* ── Buttons, inputs, cards and overlays ───────────────────────────── */
+
+.app-body .n-button {
+  border-radius: 999px !important;
+  font-weight: 600;
+}
+
+.app-body .n-button--primary-type:not(.n-button--secondary-type):not(.n-button--tertiary-type) {
+  --n-color: var(--apple-blue) !important;
+  --n-color-hover: var(--apple-blue-hover) !important;
+  --n-color-pressed: #0066cc !important;
+  --n-color-focus: var(--apple-blue-hover) !important;
+  --n-text-color: #ffffff !important;
+  --n-text-color-hover: #ffffff !important;
+  --n-text-color-pressed: #ffffff !important;
+  --n-text-color-focus: #ffffff !important;
+  --n-border: 1px solid transparent !important;
+}
+
+.app-body .n-button--secondary-type {
+  --n-color: var(--apple-elevated) !important;
+  --n-color-hover: var(--apple-selected) !important;
+  --n-color-pressed: var(--apple-selected) !important;
+  --n-text-color: var(--apple-text) !important;
+  --n-text-color-hover: var(--apple-text) !important;
+  --n-text-color-pressed: var(--apple-text) !important;
+  --n-border: 1px solid transparent !important;
+}
+
+.app-body .n-card {
+  border-radius: 10px;
+  border-color: var(--apple-separator);
+}
+
+.app-body .n-card.n-card--hoverable:hover {
+  border-color: var(--apple-separator) !important;
+  box-shadow: none !important;
+}
+
+.app-body .n-input {
+  --n-border-radius: 8px;
+}
+
+.app-body .n-modal .n-card,
+.app-body .n-dialog {
+  background-color: var(--apple-elevated) !important;
+  color: var(--apple-text);
+}
+
+.app-body .n-dropdown-menu,
+.app-body .n-popover {
+  border-radius: 10px !important;
+}
+
+.app-body .n-tag {
+  border-radius: 999px;
+}
+
+/* Tabs: line tabs borrow the Music red/blue underline, segment tabs are
+   the neutral iOS-style pill rail. */
+.app-body .main-tab.n-tabs--line-type .n-tabs-tab {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--apple-secondary);
+  padding: 0 2px 10px;
+}
+
+.app-body .main-tab.n-tabs--line-type .n-tabs-tab.n-tabs-tab--active {
+  color: var(--apple-text) !important;
+  font-weight: 600 !important;
+}
+
+.app-body .main-tab.n-tabs--line-type .n-tabs-bar {
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--apple-blue) !important;
+}
+
+.app-body .main-tab.n-tabs--segment-type .n-tabs-rail {
+  padding: 4px !important;
+  border-radius: 10px !important;
+  background-color: var(--apple-elevated) !important;
+  box-shadow: inset 0 0 0 1px var(--apple-separator) !important;
+}
+
+.app-body .main-tab.n-tabs--segment-type .n-tabs-capsule {
+  border-radius: 7px !important;
+  background-color: var(--apple-selected) !important;
+  box-shadow: none !important;
+}
+
+.app-body .main-tab.n-tabs--segment-type .n-tabs-tab {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--apple-secondary);
+}
+
+.app-body .main-tab.n-tabs--segment-type .n-tabs-tab.n-tabs-tab--active {
+  color: var(--apple-text) !important;
+  font-weight: 600 !important;
+}
+
+/* ── Cover and artist card grids ───────────────────────────────────── */
+
+.app-body .coverlists .item .cover {
+  border-radius: 8px;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.app-body .coverlists .item .cover .coverImg,
+.app-body .coverlists .item .cover .coverImg img {
+  border-radius: 8px;
+}
+
+.app-body .coverlists .item .cover .shadow,
+.app-body .coverlists .item .cover .description {
+  display: none !important;
+}
+
+.app-body .coverlists .item .cover .play {
+  top: auto !important;
+  left: auto !important;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  // The Material play glyph fills only about half of its 24px viewBox, so a
+  // larger font-size is needed inside the same 44px circle to make the actual
+  // triangle match Apple's visual weight. The icon is already optically
+  // right-offset in its own path; do not translate it again.
+  font-size: 37px !important;
+  border-radius: 50% !important;
+  color: #fff !important;
+  background-color: rgba(28, 28, 30, 0.5) !important;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  opacity: 0;
+  transform: none !important;
+}
+
+.app-body .coverlists .item .cover:hover .play,
+.app-body .coverlists .item .cover:focus-visible .play {
+  opacity: 1;
+  transform: none !important;
+}
+
+.app-body .coverlists .item .cover:hover {
+  transform: none !important;
+}
+
+.app-body .coverlists .item .cover:hover .coverImg {
+  filter: brightness(0.86) !important;
+}
+
+.app-body .coverlists .item .title {
+  margin-top: 8px;
+  gap: 2px;
+}
+
+.app-body .coverlists .item .title .name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  color: var(--apple-text);
+}
+
+.app-body .coverlists .item .title .by,
+.app-body .coverlists .item .title .artists {
+  margin-top: 0;
+  color: var(--apple-secondary);
+  font-size: 0.8125rem;
+  opacity: 1;
+}
+
+.app-body .coverlists .item .title .by:hover,
+.app-body .coverlists .item .title .name:hover {
+  color: var(--apple-text);
+}
+
+.app-body .artistlists .item {
+  text-align: left;
+}
+
+.app-body .artistlists .item .cover .shadow {
+  display: none;
+}
+
+.app-body .artistlists .item .name {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--apple-text);
+}
+
+.app-body .artistlists .item .size {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--apple-secondary);
+}
+
+.app-body .artistlists .item .cover:hover .coverImg img {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: brightness(0.9) !important;
+}
+
+.app-body .userlists .item .cover {
+  box-shadow: none !important;
+}
+
+.app-body .userlists .item .cover .shadow {
+  display: none;
+}
+
+.app-body .userlists .item .name {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-body .userlists .item .sign {
+  font-size: 0.75rem;
+  color: var(--apple-secondary);
+}
+
+.app-body .videolists .item .cover {
+  border-radius: 8px;
+  box-shadow: none !important;
+}
+
+.app-body .videolists .item .cover .coverImg {
+  border-radius: 8px;
+}
+
+.app-body .videolists .item .cover .num,
+.app-body .videolists .item .cover .time {
+  top: auto;
+  right: auto;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.56);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 0.6875rem;
+}
+
+.app-body .videolists .item .cover .time {
+  left: auto;
+  right: 8px;
+}
+
+.app-body .videolists .item .title .name {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-body .videolists .item .title .artists {
+  color: var(--apple-secondary);
+  font-size: 0.8125rem;
+}
+
+.app-body .local-group-grid .group-card .cover {
+  border-radius: 8px;
+}
+
+.app-body .local-group-grid .group-card .name {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-body .local-group-grid .group-card .meta {
+  color: var(--apple-secondary);
+  font-size: 0.8125rem;
+}
+
+/* ── Song lists (DataLists) ────────────────────────────────────────── */
+
+.app-body .datalists .song-list-head {
+  padding: 0 12px 8px;
+  color: var(--apple-secondary);
+  font-size: 0.75rem;
+  opacity: 1;
+  border-bottom: 1px solid var(--apple-separator);
+  margin-bottom: 4px;
+}
+
+.app-body .datalists .songs.n-card {
+  --n-color: transparent !important;
+  --n-color-hover: transparent !important;
+  --n-border-color: transparent !important;
+  --n-border-color-hover: transparent !important;
+  margin-bottom: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.app-body .datalists .songs.n-card.song-row-odd,
+.app-body .datalists .songs.n-card.song-row-even {
+  background-color: transparent !important;
+}
+
+.app-body .datalists .songs.n-card:hover {
+  background-color: var(--apple-hover) !important;
+}
+
+.app-body .datalists .songs.n-card.play {
+  background-color: transparent !important;
+}
+
+.app-body .datalists .songs.n-card.play .name .title .n-text,
+.app-body .datalists .songs.n-card.play .action,
+.app-body .datalists .songs.n-card.play .time,
+.app-body .datalists .songs.n-card.play .meta .artists .name {
+  color: var(--apple-blue) !important;
+}
+
+.app-body .datalists .songs .n-card__content {
+  min-height: 54px;
+  padding: 6px 12px !important;
+}
+
+.app-body .datalists .songs .pic,
+.app-body .datalists .songs .num {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin-right: 14px;
+  border-radius: 6px !important;
+  font-size: 0.8125rem;
+  color: var(--apple-secondary);
+}
+
+.app-body .datalists .songs .name .title {
+  font-size: 0.9375rem;
+}
+
+.app-body .datalists .songs .name .title .n-text {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--apple-text);
+}
+
+.app-body .datalists .songs .name .meta {
+  color: var(--apple-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.app-body .datalists .songs .name .meta .artists .name {
+  color: var(--apple-secondary) !important;
+}
+
+.app-body .datalists .songs .album .n-text,
+.app-body .datalists .songs .time {
+  color: var(--apple-secondary) !important;
+  font-size: 0.8125rem;
+}
+
+.app-body .datalists .songs .time {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-body .datalists .songs .action .like,
+.app-body .datalists .songs .action .download {
+  color: var(--apple-secondary) !important;
+}
+
+.app-body .datalists .songs .action .n-icon:hover {
+  color: var(--apple-text) !important;
+}
+
+.app-body .datalists .songs .n-tag {
+  height: 16px;
+  padding: 0 5px;
+  font-size: 0.625rem;
+  color: var(--apple-secondary);
+  background-color: var(--apple-elevated) !important;
+}
+
+/* ── Page headers ──────────────────────────────────────────────────── */
+
+.app-body .discover .title,
+.app-body .local .local-head .title,
+.app-body .search .search-head .title,
+.app-body .user .title,
+.app-body .history .title {
+  letter-spacing: -0.03em;
+}
+
+.app-body .discover .title {
+  margin: 8px 0 12px;
+  font-size: clamp(2rem, 3.2vw, 2.5rem);
+  font-weight: 700;
+}
+
+.app-body .discover .content {
+  margin-top: 16px;
+}
+
+.app-body .search .search-head .title {
+  font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.app-body .search .search-head .eyebrow {
+  color: var(--apple-secondary);
+  margin-bottom: 6px;
+}
+
+.app-body .search .search-tab {
+  margin-top: 16px;
+  max-width: 560px;
+  width: 100%;
+}
+
+.app-body .search .content {
+  margin-top: 16px;
+}
+
+.app-body .local {
+  padding: 4px 0 32px;
+}
+
+.app-body .local .local-login-banner {
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background-color: var(--apple-elevated) !important;
+}
+
+.app-body .local .local-head {
+  gap: 14px;
+}
+
+.app-body .local .local-head .icon-badge {
+  display: none !important;
+}
+
+.app-body .local .local-head .text .eyebrow {
+  margin-bottom: 4px;
+  color: var(--apple-secondary);
+}
+
+.app-body .local .local-head .text .title {
+  font-size: clamp(2rem, 3.2vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.app-body .local .local-head .text .tip {
+  color: var(--apple-secondary);
+}
+
+.app-body .local .local-tab {
+  margin-top: 18px;
+  max-width: 560px;
+  width: 100%;
+}
+
+.app-body .local .content {
+  margin-top: 16px;
+}
+
+/* ── Album / Playlist / Artist / Song detail heroes ────────────────── */
+
+.app-body .main :is(.album, .playlist, .artist, .song) {
+  gap: 26px;
+  padding: 6px 0 40px !important;
+}
+
+@media (max-width: 768px) {
+  .app-body .main :is(.album, .playlist, .artist, .song) {
+    padding: 8px 0 28px !important;
+  }
+}
+
+// Local detail pages carry the same horizontal gutter as the routed detail
+// pages; the main element now provides it once for every page.
+.app-body .main .local-song .stage,
+.app-body .main .local-playlist {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.app-body .main :is(.album, .playlist) .left {
+  grid-template-columns: minmax(184px, 260px) minmax(0, 1fr) !important;
+  gap: clamp(22px, 3vw, 34px) !important;
+  align-items: end !important;
+  padding: 10px 0 4px !important;
+}
+
+.app-body .main .artist .left {
+  grid-template-columns: minmax(184px, 260px) minmax(0, 1fr) !important;
+  gap: clamp(22px, 3vw, 34px) !important;
+  align-items: end !important;
+}
+
+.app-body .main :is(.album, .playlist) .left .cover,
+.app-body .main .artist .left .cover,
+.app-body .main .song .left .cover {
+  border-radius: 8px !important;
+}
+
+.app-body .main :is(.album, .playlist) .left .cover .coverImg,
+.app-body .main .artist .left .cover .coverImg,
+.app-body .main .song .left .cover .coverImg {
+  border-radius: 8px !important;
+}
+
+.app-body .main .album .left .cover .album-disc {
+  display: none !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .title {
+  gap: 4px;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .title .detail-kind {
+  margin-bottom: 4px !important;
+  color: var(--apple-secondary) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .title .name {
+  font-size: clamp(1.875rem, 4vw, 3rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.035em !important;
+  color: var(--apple-text) !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .title .creator {
+  margin-top: 4px !important;
+  color: var(--apple-blue) !important;
+  font-size: 1.0625rem !important;
+  font-weight: 500 !important;
+  width: fit-content;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .detail-stats {
+  margin-top: 10px !important;
+  color: var(--apple-secondary) !important;
+  gap: 6px 12px !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .detail-stats .num {
+  color: var(--apple-secondary) !important;
+  font-size: 0.8125rem !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .intr {
+  margin-top: 10px !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .intr .desc {
+  color: var(--apple-secondary) !important;
+  line-height: 1.55 !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .intr .all-desc {
+  background: transparent !important;
+  color: var(--apple-blue) !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  font-size: 0.8125rem;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .tag {
+  margin-top: 10px !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .tag .tags {
+  height: 24px !important;
+  padding: 0 10px;
+  border-radius: 999px !important;
+  color: var(--apple-secondary) !important;
+  background-color: var(--apple-elevated) !important;
+  font-size: 0.75rem !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .control {
+  margin-top: 16px !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .control .n-button {
+  min-width: 0 !important;
+  height: 36px !important;
+  padding: 0 18px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .control .n-button--primary-type {
+  --n-color: var(--apple-blue) !important;
+  --n-color-hover: var(--apple-blue-hover) !important;
+  --n-color-pressed: #0066cc !important;
+  --n-text-color: #ffffff !important;
+  --n-text-color-hover: #ffffff !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .left .control .n-button--default-type {
+  --n-color: var(--apple-elevated) !important;
+  --n-color-hover: var(--apple-selected) !important;
+  --n-color-pressed: var(--apple-selected) !important;
+  --n-text-color: var(--apple-text) !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .right .meta {
+  display: none !important;
+}
+
+.app-body .main :is(.album, .playlist) .right {
+  margin-top: 2px;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .list-toolbar {
+  margin: 0 0 10px !important;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .list-toolbar .list-search {
+  width: 220px;
+}
+
+.app-body .main :is(.album, .playlist, .artist, .song) .list-toolbar .list-search .n-input {
+  --n-color: var(--apple-elevated) !important;
+  --n-color-focus: var(--apple-elevated) !important;
+  --n-border: 1px solid transparent !important;
+  --n-border-hover: 1px solid transparent !important;
+  --n-border-focus: 1px solid var(--apple-blue) !important;
+  --n-border-radius: 8px !important;
+}
+
+.app-body .main .song .right .detail-section .section-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--apple-text);
+}
+
+.app-body .main .profile {
+  gap: 22px;
+  padding: 6px 0 36px;
+}
+
+.app-body .main .profile .head {
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(22px, 3vw, 34px);
+  padding: 10px 0 4px;
+}
+
+.app-body .main .profile .head .avatar {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.app-body .main .profile .meta .kind {
+  margin-bottom: 4px;
+  color: var(--apple-secondary);
+  font-family: var(--font-family-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-body .main .profile .name-row .name {
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  letter-spacing: -0.035em;
+}
+
+.app-body .main .profile .meta .sign {
+  color: var(--apple-secondary);
+}
+
+/* Album track list: clean numbered rows like Apple Music's album page. */
+.app-body .main .album .right .datalists .song-plain-list {
+  counter-reset: album-track;
+}
+
+.app-body .main .album .right .datalists .songs {
+  position: relative;
+  counter-increment: album-track;
+}
+
+.app-body .main .album .right .datalists .songs .pic {
+  display: none !important;
+}
+
+.app-body .main .album .right .datalists .song-plain-list .songs.n-card .n-card__content {
+  position: relative !important;
+  padding-left: 46px !important;
+}
+
+.app-body .main .album .right .datalists .song-plain-list .songs.n-card .n-card__content::before {
+  content: counter(album-track);
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 20px;
+  transform: translateY(-50%);
+  color: var(--apple-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.app-body
+  .main
+  .album
+  .right
+  .datalists
+  .song-plain-list
+  .songs.n-card.play
+  .n-card__content::before {
+  color: var(--apple-blue);
+}
+
+/* ── Discover / search / local tab shells ──────────────────────────── */
+
+.app-body .discover .content > *,
+.app-body .search .content > *,
+.app-body .local .content > * {
+  min-width: 0;
+}
+
+/* ── Login ─────────────────────────────────────────────────────────── */
+
+.app-body .login {
+  width: min(100%, 420px);
+  margin: 42px auto 0;
+  padding: 32px 28px 28px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: var(--apple-elevated);
+}
+
+.app-body .login .title img {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+}
+
+.app-body .login .title span {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.app-body .login .content {
+  width: 100%;
+  max-width: 330px;
+  margin-top: 22px;
+}
+
+.app-body .login .qr-img {
+  border-radius: 12px;
+}
+
+/* ── Settings ──────────────────────────────────────────────────────── */
+
+.app-body .settings-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.app-body .settings-sidebar {
+  background: transparent !important;
+  border: 0 !important;
+  padding-left: 0 !important;
+}
+
+.app-body .settings-nav-item {
+  min-height: 36px !important;
+  border-radius: 8px !important;
+  color: var(--apple-secondary) !important;
+  font-weight: 500;
+}
+
+.app-body .settings-nav-item .nav-icon {
+  color: var(--apple-blue) !important;
+}
+
+.app-body .settings-nav-item.active,
+.app-body .settings-nav-item:hover {
+  color: var(--apple-text) !important;
+  background: var(--apple-selected) !important;
+}
+
+.app-body .settings-nav-item .nav-count {
+  color: var(--apple-secondary) !important;
+  background: transparent !important;
+}
+
+.app-body .settings-head {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.app-body .set-item {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--apple-elevated) !important;
+  box-shadow: none !important;
+}
+
+.app-body .set-item + .set-item {
+  margin-top: 2px;
+}
+
+.app-body .settings-search .n-input {
+  --n-color: var(--apple-elevated) !important;
+  --n-color-focus: var(--apple-elevated) !important;
+  --n-border: 1px solid transparent !important;
+  --n-border-hover: 1px solid transparent !important;
+  --n-border-focus: 1px solid var(--apple-blue) !important;
+}
+
+/* ── Mobile shell: Apple Music edge-to-edge layout ─────────────────── */
+
+@media (max-width: 768px) {
+  .app-body .app-nav-overlay {
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    height: calc(var(--app-mobile-nav-height) + 44px);
+    padding: calc(var(--app-safe-area-top, 0px) + 8px) 16px 8px;
+    background: var(--apple-sidebar-bg) !important;
+  }
+
+  .app-body .app-nav-overlay .nav {
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .app-body .app-nav-overlay .right .action-icon,
+  .app-body .app-nav-overlay .left .controls {
+    width: 36px;
+    height: 36px;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .app-body .app-nav-overlay .right .nav-search {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+  }
+
+  .app-body .app-nav-overlay .right .nav-search .input {
+    --n-color: var(--apple-elevated) !important;
+    --n-color-focus: var(--apple-elevated) !important;
+    --n-border: 1px solid transparent !important;
+    --n-border-hover: 1px solid transparent !important;
+    --n-border-focus: 1px solid var(--apple-blue) !important;
+    --n-border-radius: 999px !important;
+    height: 36px !important;
+    box-shadow: none !important;
+    background-color: var(--apple-elevated) !important;
+  }
+
+  .app-body .app-nav-overlay .right .nav-search .input .n-input__input-el {
+    height: 36px !important;
+  }
+
+  .app-body .main {
+    min-height: 100vh !important;
+    padding: calc(var(--app-mobile-nav-height) + 56px) 16px
+      calc(var(--app-bottom-chrome-with-player) + 18px) !important;
+  }
+
+  .app-body .main.settings-main {
+    padding: calc(var(--app-mobile-nav-height) + 56px) 16px calc(var(--app-bottom-chrome) + 16px) !important;
+  }
+
+  .app-body .n-layout-content {
+    bottom: 0 !important;
+  }
+
+  .app-body .bottom-glass {
+    display: none !important;
+  }
+
+  .app-body .mobile-tab-bar {
+    background: color-mix(in srgb, var(--apple-sidebar-bg) 88%, transparent) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border-top: 1px solid var(--apple-separator);
+  }
+
+  .app-body .mobile-tab-bar .tab-item {
+    color: var(--apple-secondary);
+  }
+
+  .app-body .mobile-tab-bar .tab-item.active {
+    color: var(--apple-blue);
+  }
+
+  .app-body .main :is(.album, .playlist, .artist, .song) {
+    gap: 20px;
+    padding: 0 0 28px !important;
+  }
+
+  .app-body .main :is(.album, .playlist, .artist, .song) .left {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+    align-items: start !important;
+  }
+
+  .app-body .main :is(.album, .playlist, .artist, .song) .left .cover {
+    width: min(72vw, 300px) !important;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .app-body .main :is(.album, .playlist, .artist, .song) .title .name {
+    font-size: clamp(1.625rem, 7vw, 2.25rem) !important;
+  }
+
+  .app-body .coverlists .item .title .name,
+  .app-body .artistlists .item .name {
+    font-size: 0.8125rem;
+  }
+
+  .app-body .datalists .songs .n-card__content {
+    padding: 6px 8px !important;
+  }
+
+  .app-body .login {
+    margin-top: 18px;
+    padding: 26px 20px 22px;
+  }
+}

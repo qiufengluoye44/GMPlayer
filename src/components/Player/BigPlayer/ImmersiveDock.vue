@@ -123,18 +123,21 @@
           </button>
         </div>
 
-        <BouncingSlider
-          class="dock-volume"
-          :value="persistData.playVolume"
-          :min="0"
-          :max="1"
-          :change-on-drag="true"
-          @update:value="(val) => (persistData.playVolume = val)"
-        >
-          <template #before-icon>
-            <n-icon :component="volumeIcon" />
-          </template>
-        </BouncingSlider>
+        <div class="dock-volume-wrap">
+          <BouncingSlider
+            class="dock-volume"
+            :value="persistData.playVolume"
+            :min="0"
+            :max="1"
+            :change-on-drag="true"
+            @update:value="(val) => (persistData.playVolume = val)"
+          >
+            <template #before-icon>
+              <n-icon :component="volumeIcon" />
+            </template>
+          </BouncingSlider>
+          <span class="dock-volume-percent">{{ volumePercent }}%</span>
+        </div>
       </div>
     </div>
   </div>
@@ -220,6 +223,10 @@ const playModeIcon = computed(() => {
 const volumeIcon = computed(() =>
   persistData.value.playVolume > 0 ? VolumeUpRound : VolumeOffRound,
 );
+const volumePercent = computed(() => {
+  const value = Number(persistData.value.playVolume);
+  return Math.round((Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1) * 100);
+});
 
 const toggleLike = () => {
   const song = music.getPlaySongData;
@@ -457,8 +464,8 @@ const routerJump = (url: string, query: LocationQueryRaw) => {
 // 直接挂在 BouncingSlider 根节点上，省掉一层包装 div：
 // .bouncing-slider 自身已是 display: flex / align-items: center / width: 100%。
 .dock-volume {
-  flex: 1 1 auto;
-  min-width: clamp(3.25rem, 5.5vw, 8rem);
+  flex: 0 0 auto;
+  width: 100%;
   // BouncingSlider 的图标尺寸由变量控制（组件内是 !important），n-icon 的 size 不生效
   --bouncing-slider-icon-size: clamp(12px, 1.05vw, 19px);
   --bouncing-slider-icon-gap: clamp(5px, 0.6vw, 10px);
@@ -466,5 +473,23 @@ const routerJump = (url: string, query: LocationQueryRaw) => {
   :deep(.n-icon) {
     opacity: 0.75;
   }
+}
+
+.dock-volume-wrap {
+  flex: 1 1 auto;
+  min-width: clamp(3.25rem, 5.5vw, 8rem);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dock-volume-percent {
+  color: var(--main-cover-mix-color, rgb(239, 239, 239));
+  font-size: clamp(0.55rem, 0.65vw, 0.72rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.65;
+  text-align: center;
+  mix-blend-mode: plus-lighter;
 }
 </style>

@@ -1,17 +1,15 @@
 <template>
   <div ref="homeRoot" class="home">
-    <header class="home-header home-section">
-      <div>
-        <span class="date s-label">{{ dateText }}</span>
-        <h1>{{ greetingText }}</h1>
-      </div>
+    <header class="home-header">
+      <span class="date s-label">{{ dateText }}</span>
+      <h1>{{ greetingText }}</h1>
     </header>
 
-    <section v-if="setting.bannerShow" class="banner-section home-section">
+    <section v-if="setting.bannerShow" class="banner-section">
       <Banner />
     </section>
 
-    <section class="featured-section home-section">
+    <section class="featured-section">
       <div class="section-heading">
         <div>
           <span class="section-kicker s-label">{{ $t("home.kicker.featured") }}</span>
@@ -27,7 +25,7 @@
       </div>
     </section>
 
-    <section class="feed-section home-section">
+    <section class="feed-section">
       <div class="section-heading feed-heading">
         <div>
           <span class="section-kicker s-label">{{ $t("home.kicker.explore") }}</span>
@@ -55,111 +53,97 @@
         </nav>
       </div>
 
-      <div v-if="isLoading" class="feed-grid" aria-hidden="true">
-        <n-skeleton
-          v-for="index in 8"
-          :key="index"
-          class="feed-skeleton"
-          :class="{ 'is-wide': index === 1 || index === 6 }"
-          :sharp="false"
-        />
+      <div v-if="isLoading" class="feed-loading" aria-hidden="true">
+        <div v-for="row in 2" :key="row" class="feed-row">
+          <n-skeleton text style="width: 140px; height: 22px; margin-bottom: 16px" />
+          <div class="feed-scroller">
+            <div v-for="index in 6" :key="index" class="media-card">
+              <n-skeleton class="skeleton-cover" :sharp="false" />
+              <n-skeleton text style="width: 78%; margin-top: 10px" />
+              <n-skeleton text style="width: 52%" />
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div v-else class="feed-grid">
-        <article v-if="newSongsData.length" v-masonry-item class="hot-tracks-card">
-          <header class="hot-tracks-card__header">
+      <div v-else class="feed-rows">
+        <section v-if="newSongsData.length" class="hot-tracks-section">
+          <header class="feed-row-header">
             <div>
               <span class="s-label">{{ $t("home.modules.hotTracks.eyebrow") }}</span>
               <h3>{{ $t("home.modules.hotTracks.title") }}</h3>
-              <p>{{ $t("home.modules.hotTracks.subtitle") }}</p>
             </div>
+            <span>{{ $t("home.modules.hotTracks.subtitle") }}</span>
           </header>
-          <div class="hot-tracks-card__list">
-            <button
-              v-for="(song, index) in newSongsData.slice(0, 5)"
-              :key="song.id"
-              type="button"
-              class="hot-track"
-              @click="playHotTrack(song)"
-            >
-              <span class="hot-track__index s-num">{{ String(index + 1).padStart(2, "0") }}</span>
-              <img
-                :src="normalizeCover(song.album?.picUrl, 160)"
-                :alt="song.name"
-                loading="lazy"
-                @error="useFallbackCover"
-              />
-              <span class="hot-track__copy">
-                <strong>{{ song.name }}</strong>
-                <small>{{ getArtistNames(song) }}</small>
-              </span>
-              <n-icon class="hot-track__play" :component="PlayArrowRound" size="20" />
-            </button>
-          </div>
-        </article>
-
-        <article
-          v-for="(item, index) in streamItems"
-          :key="`${item.type}-${item.id}`"
-          v-masonry-item
-          class="feed-card"
-          :class="[item.type, getCardLayout(index, item.type)]"
-          role="link"
-          tabindex="0"
-          :data-navigation-identity="`${item.type}:${item.id}`"
-          :data-navigation-decoration="item.type === 'artist' ? 'surface' : undefined"
-          @click="openStreamItem(item, $event)"
-          @keydown.enter="openStreamItem(item, $event)"
-          @keydown.space.prevent="openStreamItem(item, $event)"
-        >
-          <div class="feed-artwork" data-navigation-cover>
-            <img
-              :src="item.cover"
-              :alt="item.name"
-              :data-navigation-shared-image="item.type === 'artist' ? '' : undefined"
-              loading="lazy"
-              decoding="async"
-              @error="useFallbackCover"
-            />
-            <span class="type-label" data-navigation-decoration="cover-top-left">{{
-              getTypeLabel(item.type)
-            }}</span>
-            <span
-              v-if="item.type !== 'artist'"
-              class="open-cue"
-              data-navigation-decoration="cover-top-right"
-              aria-hidden="true"
-              >↗</span
-            >
-            <span
-              v-if="item.type !== 'artist'"
-              class="artwork-edge"
-              data-navigation-decoration="cover"
-              aria-hidden="true"
-            />
-            <div
-              v-if="item.type !== 'artist'"
-              class="media-overlay"
-              data-navigation-decoration="cover-bottom"
-            >
-              <h3 data-navigation-title>{{ item.name }}</h3>
-              <span v-if="item.meta" data-navigation-decoration="cover-bottom-left">{{
-                item.meta
-              }}</span>
+          <div class="hot-tracks-card">
+            <div class="hot-tracks-card__list">
+              <button
+                v-for="(song, index) in newSongsData.slice(0, 5)"
+                :key="song.id"
+                type="button"
+                class="hot-track"
+                @click="playHotTrack(song)"
+              >
+                <span class="hot-track__index s-num">{{ String(index + 1).padStart(2, "0") }}</span>
+                <img
+                  :src="normalizeCover(song.album?.picUrl, 160)"
+                  :alt="song.name"
+                  loading="lazy"
+                  @error="useFallbackCover"
+                />
+                <span class="hot-track__copy">
+                  <strong>{{ song.name }}</strong>
+                  <small>{{ getArtistNames(song) }}</small>
+                </span>
+                <n-icon class="hot-track__play" :component="PlayArrowRound" size="20" />
+              </button>
             </div>
           </div>
-          <div v-if="item.type === 'artist'" class="feed-copy">
-            <h3 data-navigation-title>{{ item.name }}</h3>
-            <span v-if="item.meta" data-navigation-decoration="title-bottom">{{ item.meta }}</span>
+        </section>
+
+        <section v-for="row in feedRows" :key="row.type" :class="['feed-row', row.type]">
+          <header class="feed-row-header">
+            <h3>{{ row.title }}</h3>
+            <span>{{ row.subtitle }}</span>
+          </header>
+          <div class="feed-scroller">
+            <article
+              v-for="item in row.items"
+              :key="`${item.type}-${item.id}`"
+              class="media-card"
+              :class="item.type"
+              role="link"
+              tabindex="0"
+              :data-navigation-identity="`${item.type}:${item.id}`"
+              :data-navigation-decoration="item.type === 'artist' ? 'surface' : undefined"
+              @click="openStreamItem(item, $event)"
+              @keydown.enter="openStreamItem(item, $event)"
+              @keydown.space.prevent="openStreamItem(item, $event)"
+            >
+              <div class="feed-artwork" data-navigation-cover>
+                <img
+                  :src="item.cover"
+                  :alt="item.name"
+                  :data-navigation-shared-image="item.type === 'artist' ? '' : undefined"
+                  loading="lazy"
+                  decoding="async"
+                  @error="useFallbackCover"
+                />
+              </div>
+              <div class="feed-copy">
+                <h3 data-navigation-title>{{ item.name }}</h3>
+                <span v-if="item.meta">{{ item.meta }}</span>
+              </div>
+            </article>
           </div>
-        </article>
+        </section>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onDeactivated, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import gsap from "gsap";
 import { PlayArrowRound } from "@vicons/material";
@@ -200,56 +184,6 @@ const albumsData = ref<StreamItem[]>([]);
 const artistsData = ref<StreamItem[]>([]);
 const newSongsData = ref<SongData[]>([]);
 const isLoading = ref(true);
-// 与 .feed-grid 的 grid-auto-rows / row-gap 保持一致
-const MASONRY_ROW_HEIGHT = 8;
-const MASONRY_ROW_GAP = 8;
-
-let masonryObserver: ResizeObserver | null = null;
-const masonryPending = new Set<HTMLElement>();
-const masonryHeights: number[] = [];
-let masonryFrame = 0;
-
-// 先把所有卡片的高度读完再统一写 gridRowEnd。读写交替会让每次 write 使布局失效，
-// 于是下一次 getBoundingClientRect 触发一次同步重排——本页 33 张卡即 33 次重排。
-const flushMasonrySpans = () => {
-  masonryFrame = 0;
-  if (!masonryPending.size) return;
-  const elements = [...masonryPending].filter((element) => element.isConnected);
-  masonryPending.clear();
-  masonryHeights.length = 0;
-  for (let i = 0; i < elements.length; i++) {
-    masonryHeights.push(elements[i].getBoundingClientRect().height);
-  }
-  for (let i = 0; i < elements.length; i++) {
-    if (masonryHeights[i] <= 0) continue;
-    const span = Math.ceil(
-      (masonryHeights[i] + MASONRY_ROW_GAP) / (MASONRY_ROW_HEIGHT + MASONRY_ROW_GAP),
-    );
-    const gridRowEnd = `span ${span}`;
-    // 值未变时不写，避免改动网格行高又反过来唤醒 ResizeObserver
-    if (elements[i].style.gridRowEnd !== gridRowEnd) elements[i].style.gridRowEnd = gridRowEnd;
-  }
-};
-
-const scheduleMasonrySpan = (element: HTMLElement) => {
-  if (!element.isConnected) return;
-  masonryPending.add(element);
-  if (!masonryFrame) masonryFrame = requestAnimationFrame(flushMasonrySpans);
-};
-
-const vMasonryItem = {
-  mounted(element: HTMLElement) {
-    masonryObserver?.observe(element);
-    scheduleMasonrySpan(element);
-  },
-  updated(element: HTMLElement) {
-    scheduleMasonrySpan(element);
-  },
-  unmounted(element: HTMLElement) {
-    masonryObserver?.unobserve(element);
-    masonryPending.delete(element);
-  },
-};
 
 const greetingText = computed(() => {
   const hour = new Date().getHours();
@@ -266,21 +200,26 @@ const dateText = computed(() =>
   }).format(new Date()),
 );
 
-const streamItems = computed<StreamItem[]>(() => {
-  const items: StreamItem[] = [];
-  const maxLength = Math.max(
-    playlistsData.value.length,
-    albumsData.value.length,
-    artistsData.value.length,
-  );
-
-  for (let index = 0; index < maxLength; index += 1) {
-    if (playlistsData.value[index]) items.push(playlistsData.value[index]);
-    if (albumsData.value[index]) items.push(albumsData.value[index]);
-    if (artistsData.value[index]) items.push(artistsData.value[index]);
-  }
-  return items;
-});
+const feedRows = computed(() => [
+  {
+    type: "album" as const,
+    title: t("home.title.newAlbum"),
+    subtitle: t("general.name.album"),
+    items: albumsData.value,
+  },
+  {
+    type: "playlist" as const,
+    title: t("home.title.playlists"),
+    subtitle: t("general.name.playlist"),
+    items: playlistsData.value,
+  },
+  {
+    type: "artist" as const,
+    title: t("home.title.artists"),
+    subtitle: t("general.name.artists"),
+    items: artistsData.value,
+  },
+]);
 
 const normalizeCover = (url?: string, size = 480) => {
   if (!url) return FALLBACK_COVER;
@@ -366,19 +305,6 @@ const playHotTrack = (song: SongData) => {
   music.setPlayState(true);
 };
 
-const getTypeLabel = (type: StreamItemType) => {
-  if (type === "album") return t("general.name.album");
-  if (type === "artist") return t("home.title.artists");
-  return t("general.name.playlist");
-};
-
-const getCardLayout = (index: number, type: StreamItemType) => {
-  if (type === "artist") return "is-compact";
-  if (index === 0 || index % 9 === 0) return "is-wide";
-  if (index % 5 === 2) return "is-tall";
-  return "is-standard";
-};
-
 const openStreamItem = (item: StreamItem, origin: Event) => {
   void navigation.openPage(
     {
@@ -394,38 +320,27 @@ const openStreamItem = (item: StreamItem, origin: Event) => {
 };
 
 onMounted(() => {
-  masonryObserver = new ResizeObserver((entries) => {
-    for (let i = 0; i < entries.length; i++) {
-      scheduleMasonrySpan(entries[i].target as HTMLElement);
-    }
-  });
   if (typeof $setSiteTitle !== "undefined") $setSiteTitle(import.meta.env.VITE_SITE_TITLE);
   void getStreamData();
 
   if (window.innerWidth > 768 && !prefersReducedMotion()) {
     introduction = gsap.context(
       () =>
-        gsap.from(".home-section", {
+        gsap.from(".home > section, .home-header", {
           opacity: 0,
-          y: 24,
-          duration: 0.48,
-          stagger: 0.1,
+          y: 18,
+          duration: 0.42,
+          stagger: 0.08,
           ease: "power2.out",
+          clearProps: "opacity,transform",
         }),
       homeRoot.value,
     );
   }
 });
 
-onDeactivated(() => introduction?.revert());
-
 onBeforeUnmount(() => {
   introduction?.revert();
-  if (masonryFrame) cancelAnimationFrame(masonryFrame);
-  masonryFrame = 0;
-  masonryPending.clear();
-  masonryObserver?.disconnect();
-  masonryObserver = null;
 });
 </script>
 
@@ -434,27 +349,27 @@ onBeforeUnmount(() => {
   container: home / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-1) 0 var(--space-8);
+  gap: 34px;
+  padding: 6px 0 36px;
 }
 
 .home-header {
   .date {
-    color: var(--n-text-color-3);
+    color: var(--apple-secondary, var(--n-text-color-3));
   }
 
   h1 {
-    margin: 8px 0 0;
-    font-size: var(--font-size-large-title);
+    margin: 6px 0 0;
+    font-size: clamp(2rem, 3.2vw, 2.5rem);
     font-weight: 700;
-    line-height: var(--line-height-heading);
-    letter-spacing: var(--tracking-display);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
 }
 
 .banner-section {
   overflow: hidden;
-  border-radius: var(--radius-panel);
+  border-radius: 8px;
 }
 
 .section-heading {
@@ -462,19 +377,19 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 
   h2 {
     margin: 4px 0 0;
-    font-size: var(--font-size-title);
-    font-weight: 600;
-    line-height: var(--line-height-heading);
-    letter-spacing: var(--tracking-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
   }
 }
 
 .section-kicker {
-  color: var(--n-text-color-3);
+  color: var(--apple-secondary, var(--n-text-color-3));
 }
 
 .featured-grid {
@@ -483,8 +398,8 @@ onBeforeUnmount(() => {
     "daily fm"
     "radar like";
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  grid-template-rows: minmax(410px, auto) 118px;
-  gap: 16px;
+  grid-template-rows: minmax(360px, auto) 118px;
+  gap: 14px;
   align-items: stretch;
 
   > * {
@@ -511,67 +426,101 @@ onBeforeUnmount(() => {
 }
 
 .feed-heading {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .feed-links {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 4px;
 
   button {
-    padding: 7px 11px;
-    color: var(--n-text-color-2);
+    padding: 6px 10px;
+    color: var(--apple-secondary, var(--n-text-color-2));
     font: inherit;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     border: 0;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
+    border-radius: 999px;
+    background: transparent;
     cursor: pointer;
     transition:
-      color var(--duration-200) var(--ease-out),
-      background-color var(--duration-200) var(--ease-out);
+      color var(--duration-150) var(--ease-out),
+      background-color var(--duration-150) var(--ease-out);
 
+    &:hover,
     &:focus-visible {
-      color: var(--n-text-color);
-      background: color-mix(in srgb, var(--n-text-color) 11%, transparent);
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        color: var(--n-text-color);
-        background: color-mix(in srgb, var(--n-text-color) 11%, transparent);
-      }
+      color: var(--apple-text, var(--n-text-color));
+      background: var(--apple-hover, var(--n-border-color));
     }
   }
 }
 
-.feed-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-flow: dense;
-  grid-auto-rows: 8px;
-  align-items: start;
-  gap: 8px 16px;
+.feed-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
 }
 
-.feed-card {
-  display: block;
-  grid-column: span 1;
-  width: 100%;
+.feed-row {
+  min-width: 0;
+}
+
+.feed-row-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  > div {
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 2px 0 0;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+
+  > span {
+    color: var(--apple-secondary, var(--n-text-color-3));
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
+
+.feed-scroller {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(148px, 15.5vw, 190px);
+  gap: 20px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.media-card {
   min-width: 0;
   cursor: pointer;
   outline: none;
+  scroll-snap-align: start;
 
   .feed-artwork {
     position: relative;
-    isolation: isolate;
-    overflow: hidden;
+    width: 100%;
     aspect-ratio: 1;
-    border-radius: var(--radius-panel);
-    background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--apple-elevated, color-mix(in srgb, var(--n-text-color) 6%, transparent));
   }
 
   img {
@@ -579,331 +528,106 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform var(--duration-400) var(--ease-out);
+    transition: transform var(--duration-300) var(--ease-out);
   }
 
-  .type-label,
-  .open-cue {
-    position: absolute;
-    z-index: 1;
-    color: #fff;
-    background: rgba(12, 12, 12, 0.58);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    backdrop-filter: blur(10px);
-  }
-
-  .type-label {
-    top: 10px;
-    left: 10px;
-    padding: 5px 8px;
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-caption);
-    font-weight: 700;
-  }
-
-  .open-cue {
-    right: 10px;
-    bottom: 10px;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-pill);
-    opacity: 0;
-    transform: translateY(5px);
-    transition:
-      opacity var(--duration-200) var(--ease-out),
-      transform var(--duration-200) var(--ease-out);
+  &.artist .feed-artwork {
+    border-radius: 50%;
   }
 
   .feed-copy {
-    padding: 10px 2px 0;
+    padding-top: 8px;
 
     h3 {
-      display: -webkit-box;
       margin: 0;
       overflow: hidden;
-      font-size: 14px;
-      font-weight: 650;
-      line-height: normal;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
+      color: var(--apple-text, var(--n-text-color));
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: nowrap;
+      text-overflow: ellipsis;
     }
 
     span {
       display: block;
-      margin-top: 3px;
+      margin-top: 2px;
       overflow: hidden;
-      color: var(--n-text-color-3);
-      font-size: 12px;
+      color: var(--apple-secondary, var(--n-text-color-3));
+      font-size: 0.8125rem;
+      line-height: 1.35;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
   }
 
-  &.is-wide {
-    grid-column: span 2;
-
-    .feed-artwork {
-      aspect-ratio: 16 / 9;
-    }
+  &:hover img,
+  &:focus-visible img {
+    transform: scale(1.025);
   }
 
-  &.is-tall .feed-artwork {
-    aspect-ratio: 4 / 5;
-  }
-
-  &.is-compact {
-    display: grid;
-    grid-template-columns: 68px minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--n-text-color) 7%, transparent);
-    border-radius: var(--radius-panel);
-    background: color-mix(in srgb, var(--n-text-color) 4%, transparent);
-
-    .feed-artwork {
-      width: 68px;
-      height: 68px;
-      aspect-ratio: 1;
-      overflow: visible;
-      border-radius: 0;
-      background: none;
-      img {
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
-      }
-    }
-
-    .feed-copy {
-      min-width: 0;
-      padding: 0;
-    }
-
-    .type-label {
-      display: none;
-    }
-  }
-
-  &.album,
-  &.playlist {
-    .feed-artwork {
-      color: rgba(255, 255, 255, 0.94);
-      border: 0;
-      background: #18191c;
-      box-shadow: none;
-      filter: none;
-      box-sizing: border-box;
-
-      .artwork-edge {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        pointer-events: none;
-        border: 1px solid rgba(255, 255, 255, 0.34);
-        border-radius: inherit;
-        box-sizing: border-box;
-        opacity: 0.72;
-        mix-blend-mode: soft-light;
-      }
-    }
-
-    .open-cue {
-      top: 10px;
-      right: 10px;
-      bottom: auto;
-    }
-
-    &:focus-visible .media-overlay h3 {
-      color: #fff;
-    }
-
-    @media (hover: hover) {
-      &:hover .media-overlay h3 {
-        color: #fff;
-      }
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--main-color);
-    outline-offset: 3px;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover img {
-      transform: scale(1.025);
-    }
-  }
-
-  &:focus-visible {
-    .open-cue {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .feed-copy h3 {
-      color: var(--main-color);
-    }
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      .open-cue {
-        opacity: 1;
-        transform: translateY(0);
-      }
-
-      .feed-copy h3 {
-        color: var(--main-color);
-      }
-    }
+  &:focus-visible .feed-artwork {
+    outline: 2px solid var(--apple-blue, var(--main-color));
+    outline-offset: 2px;
   }
 }
 
-.media-overlay {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1;
+.hot-tracks-section {
   min-width: 0;
-  padding: 72px 14px 14px;
-  color: #fff;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgba(8, 8, 9, 0.34) 30%,
-    rgba(8, 8, 9, 0.88) 76%,
-    rgba(8, 8, 9, 0.96)
-  );
-
-  h3 {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    font-size: clamp(14px, 1.25vw, 18px);
-    font-weight: 700;
-    line-height: normal;
-    letter-spacing: -0.02em;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-
-  span {
-    display: block;
-    margin-top: 4px;
-    overflow: hidden;
-    color: rgba(255, 255, 255, 0.66);
-    font-size: 12px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-}
-
-.feed-skeleton {
-  grid-row: span 32;
-  width: 100%;
-  height: 260px;
-  border-radius: var(--radius-panel);
-
-  &.is-wide {
-    grid-column: span 2;
-    grid-row: span 24;
-    height: 190px;
-  }
 }
 
 .hot-tracks-card {
-  grid-column: span 1;
-  min-width: 0;
-  padding: 16px 12px 10px;
+  padding: 8px 10px;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--n-text-color) 8%, transparent);
-  border-radius: var(--radius-panel);
-  background: color-mix(in srgb, var(--n-text-color) 4%, transparent);
-}
-
-.hot-tracks-card__header {
-  padding: 2px 6px 12px;
-
-  span {
-    color: var(--n-text-color-3);
-  }
-
-  h3 {
-    margin: 4px 0 0;
-    font-size: 20px;
-    font-weight: 740;
-    line-height: 1.2;
-    letter-spacing: var(--tracking-display);
-  }
-
-  p {
-    margin: 4px 0 0;
-    color: var(--n-text-color-3);
-    font-size: 11px;
-  }
+  border-radius: 12px;
+  background: var(--apple-elevated, color-mix(in srgb, var(--n-text-color) 4%, transparent));
 }
 
 .hot-tracks-card__list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
 }
 
 .hot-track {
   display: grid;
-  grid-template-columns: 22px 44px minmax(0, 1fr) 28px;
+  grid-template-columns: 24px 44px minmax(0, 1fr) 28px;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   min-width: 0;
-  padding: 7px 6px;
+  padding: 8px 8px;
   color: inherit;
   font: inherit;
   text-align: left;
   border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--n-text-color) 7%, transparent);
+  border-radius: 8px;
   background: transparent;
   cursor: pointer;
-  transition: background-color var(--duration-200) var(--ease-out);
+  transition: background-color var(--duration-150) var(--ease-out);
 
   img {
     display: block;
     width: 44px;
     height: 44px;
     object-fit: cover;
-    border-radius: var(--radius-sm);
+    border-radius: 5px;
   }
 
-  &:focus-visible {
-    background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
+  &:hover {
+    background: var(--apple-hover, var(--n-border-color));
 
     .hot-track__play,
     strong {
-      color: var(--main-color);
-    }
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
-
-      .hot-track__play,
-      strong {
-        color: var(--main-color);
-      }
+      color: var(--apple-text, var(--n-text-color));
     }
   }
 }
 
 .hot-track__index {
-  color: var(--n-text-color-3);
-  font-size: var(--font-size-caption);
+  color: var(--apple-secondary, var(--n-text-color-3));
+  font-size: 0.75rem;
+  text-align: center;
 }
 
 .hot-track__copy {
@@ -919,38 +643,40 @@ onBeforeUnmount(() => {
   }
 
   strong {
-    font-size: 13px;
-    font-weight: 620;
-    transition: color var(--duration-200) var(--ease-out);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color var(--duration-150) var(--ease-out);
   }
 
   small {
     margin-top: 2px;
-    color: var(--n-text-color-3);
-    font-size: 11px;
+    color: var(--apple-secondary, var(--n-text-color-3));
+    font-size: 0.75rem;
   }
 }
 
 .hot-track__play {
-  color: var(--n-text-color-3);
-  transition: color var(--duration-200) var(--ease-out);
+  color: var(--apple-secondary, var(--n-text-color-3));
+}
+
+.feed-loading .skeleton-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 8px;
 }
 
 @container home (max-width: 1100px) {
   .featured-grid {
-    grid-template-rows: minmax(380px, auto) 118px;
+    grid-template-rows: minmax(340px, auto) 118px;
   }
 
-  .feed-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .feed-scroller {
+    grid-auto-columns: clamp(144px, 19vw, 180px);
   }
 }
 
 @container home (max-width: 880px) {
-  .home {
-    gap: 34px;
-  }
-
   .featured-grid {
     grid-template-areas:
       "daily"
@@ -960,15 +686,8 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
 
-    .daily-feature,
-    .fm-feature,
-    .radar-feature,
-    .like-feature {
-      width: 100%;
-    }
-
     .daily-feature {
-      min-height: 320px;
+      min-height: 300px;
     }
 
     .fm-feature {
@@ -983,21 +702,21 @@ onBeforeUnmount(() => {
 }
 
 @container home (max-width: 760px) {
+  .home {
+    gap: 28px;
+    padding-bottom: 28px;
+  }
+
   .section-heading {
     align-items: flex-start;
     flex-direction: column;
-    gap: 12px;
-  }
-
-  .feed-heading {
-    margin-bottom: 16px;
+    gap: 10px;
   }
 
   .feed-links {
     width: 100%;
     justify-content: flex-start;
     flex-wrap: nowrap;
-    padding-bottom: 3px;
     overflow-x: auto;
     scrollbar-width: none;
 
@@ -1007,142 +726,51 @@ onBeforeUnmount(() => {
 
     button {
       flex: none;
-      min-height: 36px;
+      min-height: 34px;
     }
   }
 
-  .feed-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
+  .feed-scroller {
+    grid-auto-columns: 144px;
+    gap: 14px;
+  }
+
+  .hot-tracks-card__list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @container home (max-width: 520px) {
-  .home {
-    gap: 28px;
-    padding-bottom: 28px;
-  }
-
   .home-header h1 {
-    margin-top: 6px;
-    font-size: var(--font-size-large-title);
+    font-size: 2rem;
   }
 
-  .section-heading {
-    margin-bottom: 14px;
-
-    h2 {
-      font-size: 24px;
-    }
+  .section-heading h2,
+  .feed-row-header h3 {
+    font-size: 1.25rem;
   }
 
   .featured-grid {
     gap: 12px;
-
-    .daily-feature {
-      min-height: 280px;
-    }
   }
 
-  .feed-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 10px;
-  }
-
-  .feed-card {
-    &.is-compact {
-      grid-column: span 2;
-    }
-
-    &.is-wide {
-      grid-column: span 2;
-
-      .feed-artwork {
-        aspect-ratio: 4 / 3;
-      }
-    }
-
-    .type-label {
-      top: 7px;
-      left: 7px;
-    }
-
-    .feed-copy h3 {
-      font-size: 13px;
-    }
-
-    &.album .open-cue,
-    &.playlist .open-cue {
-      top: 7px;
-      right: 7px;
-    }
-  }
-
-  .media-overlay {
-    padding: 54px 10px 10px;
-
-    h3 {
-      font-size: 14px;
-    }
-
-    span {
-      font-size: 11px;
-    }
-  }
-
-  .feed-skeleton.is-wide {
-    grid-column: span 2;
-  }
-
-  .hot-tracks-card {
-    grid-column: span 2;
-    padding-inline: 10px;
+  .feed-scroller {
+    grid-auto-columns: 138px;
+    gap: 12px;
   }
 
   .hot-track {
-    grid-template-columns: 20px 44px minmax(0, 1fr) 28px;
+    grid-template-columns: 20px 42px minmax(0, 1fr) 24px;
 
     img {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
     }
-  }
-
-  .hot-track__play {
-    display: inline-flex;
-  }
-}
-
-@container home (max-width: 360px) {
-  .feed-grid {
-    grid-template-columns: minmax(0, 1fr);
-    column-gap: 0;
-  }
-
-  .feed-card.is-compact,
-  .feed-card.is-wide,
-  .feed-skeleton.is-wide,
-  .hot-tracks-card {
-    grid-column: span 1;
-  }
-
-  .hot-track {
-    grid-template-columns: 18px 40px minmax(0, 1fr);
-
-    img {
-      width: 40px;
-      height: 40px;
-    }
-  }
-
-  .hot-track__play {
-    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .feed-card img,
-  .feed-card .open-cue {
+  .media-card img {
     transition: none;
   }
 }

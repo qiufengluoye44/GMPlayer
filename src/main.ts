@@ -23,6 +23,7 @@ import { setNcmTransport, setNcmCookieSource } from "@/utils/ncm/request";
 // 全局样式
 import "@/style/global.scss";
 import "@/style/animate.scss";
+import "@/style/apple-music.scss";
 
 if ("serviceWorker" in navigator) {
   let pwaMessage: { destroy: () => void } | null = null;

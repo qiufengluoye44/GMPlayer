@@ -70,7 +70,7 @@
               <div class="rank-name text-hidden">{{ song.name }}</div>
               <div class="rank-sub text-hidden">{{ song.album?.name }}</div>
             </div>
-            <n-icon class="rank-play" :component="PlayArrowRound" />
+            <n-icon class="rank-play" :component="PlayCircleFilledRound" size="28" />
           </button>
         </div>
         <n-empty v-else class="empty" />
@@ -100,7 +100,7 @@ import { transformSongData } from "@/utils/ncm/transformSongData";
 import { getLongTime } from "@/utils/timeTools";
 import getCoverUrl from "@/utils/ncm/getCoverUrl";
 import { usePlayAllSong } from "@/composables/usePlayAllSong";
-import { ChevronRightRound, PlayArrowRound } from "@vicons/material";
+import { ChevronRightRound, PlayCircleFilledRound } from "@vicons/material";
 import { useLayerNavigation } from "@/utils/navigation";
 import PageLoadState from "@/components/Navigation/PageLoadState.vue";
 import { useContentIntro } from "@/composables/useContentIntro";
@@ -299,7 +299,7 @@ onMounted(() => {
     min-width: 0;
     height: 54px;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 24px;
+    grid-template-columns: 44px minmax(0, 1fr) 32px;
     align-items: center;
     gap: 10px;
     padding: 5px 0;
@@ -346,7 +346,7 @@ onMounted(() => {
   .rank-play {
     justify-self: end;
     color: var(--n-text-color-3);
-    opacity: 0.82;
+    opacity: 1;
     transition: color var(--duration-150) var(--ease-out);
   }
 

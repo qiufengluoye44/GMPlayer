@@ -15,22 +15,26 @@
     :transition="sidebarTween"
     :data-tauri-drag-region="isTauri || undefined"
   >
-    <!-- Header: search + collapse toggle -->
+    <!-- Header: brand + search + collapse toggle -->
     <div :class="['sidebar-header', { collapsed: setting.sidebarCollapsed }]">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">♪</span>
+        <span class="brand-name">GMPlayer</span>
+        <n-tooltip placement="right" :disabled="!setting.sidebarCollapsed" :delay="300">
+          <template #trigger>
+            <n-icon
+              class="sidebar-toggle"
+              :size="16"
+              :component="setting.sidebarCollapsed ? IndentRight : IndentLeft"
+              @click="setting.sidebarCollapsed = !setting.sidebarCollapsed"
+            />
+          </template>
+          {{ setting.sidebarCollapsed ? $t("sidebar.expand") : $t("sidebar.collapse") }}
+        </n-tooltip>
+      </div>
       <div :class="['sidebar-search', { hidden: setting.sidebarCollapsed }]">
         <SearchInp />
       </div>
-      <n-tooltip placement="right" :disabled="!setting.sidebarCollapsed" :delay="300">
-        <template #trigger>
-          <n-icon
-            class="sidebar-toggle"
-            :size="18"
-            :component="setting.sidebarCollapsed ? IndentRight : IndentLeft"
-            @click="setting.sidebarCollapsed = !setting.sidebarCollapsed"
-          />
-        </template>
-        {{ setting.sidebarCollapsed ? $t("sidebar.expand") : $t("sidebar.collapse") }}
-      </n-tooltip>
     </div>
 
     <!-- Scrollable nav area -->
@@ -334,7 +338,7 @@ const handleLogout = () => {
 // Bound as constants, not template literals: motion-v restarts a <Motion>'s animation on every
 // update, and a fresh object each render is an update.
 const sidebarAnimate = computed(() => {
-  const width = setting.sidebarCollapsed ? "56px" : "208px";
+  const width = setting.sidebarCollapsed ? "72px" : "256px";
   return { width, minWidth: width };
 });
 const sidebarTween = { type: "tween", duration: 0.22, ease: "easeInOut" } as const;
@@ -649,20 +653,22 @@ const goToPlaylist = (id: number) => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background-color: var(--app-shell-bg, var(--layout-bg, #fff));
+  background-color: var(--apple-sidebar-bg, var(--app-shell-bg, var(--layout-bg, #fff)));
   transition: background-color var(--duration-300) var(--ease-out);
   overflow: hidden;
   overscroll-behavior: contain;
   contain: layout paint;
 
-  --sidebar-text: var(--text-primary);
-  --sidebar-text-secondary: var(--text-tertiary);
-  --sidebar-hover-bg: rgba(0, 0, 0, 0.045);
-  --sidebar-active-bg: var(--surface-selected);
-  --sidebar-accent: var(--main-color);
-  --sidebar-divider: rgba(0, 0, 0, 0.04);
-  --sidebar-item-slot: 40px;
-  --sidebar-control-size: 32px;
+  --sidebar-text: var(--apple-text, var(--text-primary));
+  --sidebar-text-secondary: var(--apple-secondary, var(--text-tertiary));
+  --sidebar-hover-bg: var(--apple-hover, rgba(0, 0, 0, 0.045));
+  --sidebar-active-bg: var(--apple-selected, var(--surface-selected));
+  --sidebar-accent: var(--apple-blue, var(--main-color));
+  --sidebar-divider: var(--apple-separator, rgba(0, 0, 0, 0.04));
+  --sidebar-item-slot: 34px;
+  --sidebar-control-size: 28px;
+  --sidebar-gutter: 12px;
+  --sidebar-control-radius: 10px;
 
   // Keep the dropdown outside containment until its leave transition finishes.
   &.search-active,
@@ -690,8 +696,8 @@ const goToPlaylist = (id: number) => {
   }
 
   &.dark {
-    --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
-    --sidebar-divider: rgba(255, 255, 255, 0.04);
+    --sidebar-hover-bg: var(--apple-hover, rgba(255, 255, 255, 0.06));
+    --sidebar-divider: var(--apple-separator, rgba(255, 255, 255, 0.04));
   }
 
   @media (max-width: 768px) {
@@ -702,13 +708,11 @@ const goToPlaylist = (id: number) => {
 .sidebar-header {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--sidebar-control-size);
-  align-items: center;
-  gap: 0;
-  padding: 8px 12px;
-  min-height: 46px;
-  background-color: var(--app-shell-bg, var(--layout-bg, #fff));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px var(--sidebar-gutter) 14px;
+  background-color: var(--apple-sidebar-bg, var(--app-shell-bg, var(--layout-bg, #fff)));
   transition: padding var(--duration-200) var(--ease-in-out);
 
   &::after {
@@ -722,15 +726,56 @@ const goToPlaylist = (id: number) => {
     opacity: 0;
     background: linear-gradient(
       to bottom,
-      rgba(var(--app-shell-rgb, 242, 242, 244), 0.72),
-      rgba(var(--app-shell-rgb, 242, 242, 244), 0)
+      rgba(var(--app-shell-rgb, 255, 255, 255), 0.72),
+      rgba(var(--app-shell-rgb, 255, 255, 255), 0)
     );
     transition: opacity var(--duration-200) var(--ease-out);
+  }
+
+  &.collapsed {
+    padding: 18px 10px 12px;
+    gap: 10px;
+  }
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  color: var(--sidebar-text);
+  box-sizing: border-box;
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: var(--sidebar-control-radius, 10px);
+    background: var(--apple-blue, var(--main-color));
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .brand-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
   }
 }
 
 .sidebar-search {
   min-width: 0;
+  width: 100%;
   opacity: 1;
   transition: opacity var(--duration-150) var(--ease-out);
 
@@ -740,29 +785,34 @@ const goToPlaylist = (id: number) => {
 
   :deep(.searchInp) {
     width: 100%;
-    --search-surface-bg: rgba(var(--app-shell-rgb, 242, 242, 244), 0.64);
-    --search-surface-bg-focus: rgba(var(--app-shell-rgb, 242, 242, 244), 0.78);
+    --search-surface-bg: var(--apple-elevated, rgba(0, 0, 0, 0.05));
+    --search-surface-bg-focus: var(--apple-elevated, rgba(0, 0, 0, 0.06));
+    --search-surface-border: transparent;
   }
 
   :deep(.input) {
-    height: 28px;
-    border-radius: var(--radius-md);
+    height: 36px;
+    border-radius: var(--sidebar-control-radius, 10px);
     box-shadow: none;
+    --n-border: 1px solid transparent;
+    --n-border-hover: 1px solid transparent;
+    --n-border-focus: 1px solid var(--apple-blue, var(--main-color));
+    --n-box-shadow-focus: none;
   }
 
   // Drive text + placeholder from one var (see SearchInp's note): the sidebar
   // search is denser than the nav one, so it runs a step smaller.
   :deep(.input) {
-    --n-font-size: 12px;
+    --n-font-size: 13px;
   }
 
   :deep(.input .n-input__input-el) {
-    height: 28px;
+    height: 36px;
   }
 
   :deep(.list) {
-    top: 34px;
-    width: 276px;
+    top: 42px;
+    width: 264px;
   }
 
   &.hidden {
@@ -779,11 +829,12 @@ const goToPlaylist = (id: number) => {
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--sidebar-control-radius, 10px);
   transition:
     background-color 0.2s,
     color 0.2s;
-  color: var(--sidebar-text);
+  color: var(--sidebar-text-secondary);
+  flex: 0 0 auto;
 
   @media (hover: hover) {
     &:hover {
@@ -808,7 +859,7 @@ const goToPlaylist = (id: number) => {
   will-change: transform, opacity;
 
   &.collapsed {
-    width: 56px;
+    width: 72px;
   }
 }
 
@@ -858,9 +909,9 @@ const goToPlaylist = (id: number) => {
   &.collapsed :deep(.v-vl),
   &.collapsed :deep(.v-vl-items),
   &.collapsed :deep(.n-virtual-list) {
-    width: 56px !important;
-    min-width: 56px !important;
-    max-width: 56px !important;
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
   }
 }
 
@@ -874,15 +925,15 @@ const goToPlaylist = (id: number) => {
   &.expanded {
     width: 100%;
     min-width: 0;
-    padding: 2px 8px;
+    padding: 1px var(--sidebar-gutter);
     justify-content: stretch;
   }
 
   &.collapsed {
-    width: 56px;
-    min-width: 56px;
-    max-width: 56px;
-    padding-inline: 8px;
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
+    padding-inline: 10px;
     justify-content: center;
   }
 
@@ -1050,9 +1101,12 @@ const goToPlaylist = (id: number) => {
   z-index: 2;
   flex: 0 0 auto;
   min-width: 0;
-  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px var(--sidebar-gutter) 14px;
   border-top: 1px solid var(--sidebar-divider);
-  background-color: var(--app-shell-bg, var(--layout-bg, #fff));
+  background-color: var(--apple-sidebar-bg, var(--app-shell-bg, var(--layout-bg, #fff)));
   transition: padding var(--duration-200) var(--ease-in-out);
 
   &::before {
@@ -1066,8 +1120,8 @@ const goToPlaylist = (id: number) => {
     opacity: 0;
     background: linear-gradient(
       to top,
-      rgba(var(--app-shell-rgb, 242, 242, 244), 0.78),
-      rgba(var(--app-shell-rgb, 242, 242, 244), 0)
+      rgba(var(--app-shell-rgb, 255, 255, 255), 0.78),
+      rgba(var(--app-shell-rgb, 255, 255, 255), 0)
     );
     transition: opacity var(--duration-200) var(--ease-out);
   }
@@ -1078,11 +1132,10 @@ const goToPlaylist = (id: number) => {
   grid-template-columns: var(--sidebar-item-slot) minmax(0, 1fr);
   align-items: center;
   width: 100%;
-  margin-top: 4px;
   padding: 0;
-  min-height: 32px;
-  border-radius: var(--radius-md);
-  background-color: var(--sidebar-hover-bg);
+  min-height: 36px;
+  border-radius: var(--sidebar-control-radius, 10px);
+  background-color: var(--apple-elevated, var(--sidebar-hover-bg));
   cursor: pointer;
   transition: background-color var(--duration-200) var(--ease-out);
   overflow: hidden;
@@ -1098,7 +1151,7 @@ const goToPlaylist = (id: number) => {
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--sidebar-active-bg);
+      background-color: var(--apple-selected, var(--sidebar-active-bg));
     }
   }
 }

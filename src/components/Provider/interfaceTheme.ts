@@ -42,7 +42,8 @@ export const textOnColor = (color = "#f55e55", background = "#ffffff") => {
 // black only once the accent itself is light (bright yellows/greens, or any accent on a dark
 // appearance). A tone gate reproduces that across appearances; because every accent is floored
 // to ≥3:1 against white, white text on a light-mode accent clears the same bar.
-const textOnAccent = (hex: string) => (Hct.fromInt(argbFromHex(hex)).tone >= 63 ? "#000000" : "#ffffff");
+const textOnAccent = (hex: string) =>
+  Hct.fromInt(argbFromHex(hex)).tone >= 63 ? "#000000" : "#ffffff";
 
 // sRGB relative luminance (WCAG) straight off the rendered color — chroma-aware, unlike a
 // tone-only estimate, which matters when checking a saturated accent against the surface.
@@ -63,12 +64,26 @@ const relativeLuminance = (argb: number) => {
 // orange/yellow arc, where the system colors actually sit bright.
 const ACCENT_TONE_ANCHORS: Record<"light" | "dark", number[][]> = {
   light: [
-    [15.4, 56], [26, 57], [62.7, 71], [91.7, 84], [148.8, 71],
-    [214.1, 66], [265.8, 53], [286.1, 44], [318.6, 52],
+    [15.4, 56],
+    [26, 57],
+    [62.7, 71],
+    [91.7, 84],
+    [148.8, 71],
+    [214.1, 66],
+    [265.8, 53],
+    [286.1, 44],
+    [318.6, 52],
   ],
   dark: [
-    [13.9, 57], [25.5, 58], [67.5, 74], [96.2, 87], [148.2, 74],
-    [213.3, 75], [262.8, 56], [286, 47], [319, 57],
+    [13.9, 57],
+    [25.5, 58],
+    [67.5, 74],
+    [96.2, 87],
+    [148.2, 74],
+    [213.3, 75],
+    [262.8, 56],
+    [286, 47],
+    [319, 57],
   ],
 };
 
@@ -91,12 +106,12 @@ export function createInterfaceTheme(
   options: { dark: boolean; mobile: boolean; touch: boolean; increasedContrast: boolean },
 ) {
   const { dark, mobile, touch, increasedContrast } = options;
-  const surface = dark ? "#18181c" : "#ffffff";
+  const surface = dark ? "#1c1c1e" : "#ffffff";
   const primaryText = dark ? "#f5f5f7" : "#1d1d1f";
-  const secondaryText = increasedContrast ? primaryText : dark ? "#c7c7cc" : "#57575f";
-  const tertiaryText = increasedContrast ? primaryText : dark ? "#ababb2" : "#5f5f67";
-  const elevated = dark ? "#26262b" : "#ffffff";
-  const separator = dark ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.1)";
+  const secondaryText = increasedContrast ? primaryText : dark ? "#a1a1a6" : "#6e6e73";
+  const tertiaryText = increasedContrast ? primaryText : dark ? "#8e8e93" : "#86868b";
+  const elevated = dark ? "#2c2c2e" : "#f5f5f7";
+  const separator = dark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.08)";
   const border = increasedContrast ? (dark ? "#98989f" : "#76767e") : separator;
   // Apple keeps its system colors vivid *and* legible by seating each hue at the tone where
   // that hue reads saturated on the current background — not by flattening every hue to one
@@ -127,11 +142,16 @@ export function createInterfaceTheme(
   // to the system tone, muted ones (navy #3b5998, brown) keep their own depth.
   const saturationWeight = Math.min(primaryHct.chroma / 48, 1);
   let baseTone =
-    primaryHct.tone * (1 - saturationWeight) + toneForHue(primaryHct.hue, anchors) * saturationWeight;
+    primaryHct.tone * (1 - saturationWeight) +
+    toneForHue(primaryHct.hue, anchors) * saturationWeight;
   // Then step toward the background's high-contrast side until the floor is met: darker in light
   // mode, brighter in dark mode (each raises contrast against its own background).
   const step = dark ? 1 : -1;
-  for (let i = 0; i < 70 && contrastOnSurface(resolveColor(seat(baseTone), surface)) < contrastFloor; i++) {
+  for (
+    let i = 0;
+    i < 70 && contrastOnSurface(resolveColor(seat(baseTone), surface)) < contrastFloor;
+    i++
+  ) {
     baseTone += step;
     if (baseTone <= 2 || baseTone >= 96) break;
   }
@@ -142,18 +162,18 @@ export function createInterfaceTheme(
     primaryColorPressed: seat(baseTone + (dark ? -4 : -8)),
     primaryColorSuppl: seat(baseTone),
   };
-  const material = dark ? "rgba(38, 38, 43, 0.88)" : "rgba(255, 255, 255, 0.86)";
-  // Base type nudged toward Miuix's 17px main size: desktop 14→15px, mobile stays 17px.
-  const bodySize = mobile ? "1.0625rem" : "0.9375rem";
+  const material = dark ? "rgba(44, 44, 46, 0.84)" : "rgba(255, 255, 255, 0.88)";
+  // Apple Music Web uses a compact 14px desktop base and 16px on phones.
+  const bodySize = mobile ? "1rem" : "0.875rem";
   const overrides: GlobalThemeOverrides = {
     common: {
       ...accent,
       fontFamily: "var(--font-family-ui)",
       fontFamilyMono: "var(--font-family-mono)",
-      fontWeightStrong: "600",
+      fontWeightStrong: "700",
       fontSize: bodySize,
       fontSizeTiny: "0.75rem",
-      fontSizeSmall: mobile ? "0.9375rem" : "0.8125rem",
+      fontSizeSmall: mobile ? "0.875rem" : "0.8125rem",
       fontSizeMedium: bodySize,
       fontSizeLarge: mobile ? "1.0625rem" : "1rem",
       lineHeight: "1.5",
@@ -161,8 +181,17 @@ export function createInterfaceTheme(
       heightSmall: mobile ? "44px" : "28px",
       heightMedium: mobile ? "44px" : "32px",
       heightLarge: mobile ? "48px" : "40px",
-      borderRadius: "var(--radius-control)",
-      borderRadiusSmall: "var(--radius-xs)",
+      borderRadius: "8px",
+      borderRadiusSmall: "6px",
+      bodyColor: surface,
+      cardColor: surface,
+      modalColor: elevated,
+      popoverColor: elevated,
+      tableColor: surface,
+      inputColor: dark ? "#2c2c2e" : "#f5f5f7",
+      actionColor: dark ? "#2c2c2e" : "#f5f5f7",
+      hoverColor: dark ? "rgba(255, 255, 255, 0.06)" : "rgba(0, 0, 0, 0.04)",
+      pressedColor: dark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.07)",
       textColorBase: primaryText,
       textColor1: primaryText,
       textColor2: primaryText,
@@ -172,9 +201,6 @@ export function createInterfaceTheme(
       iconColorHover: primaryText,
       borderColor: border,
       dividerColor: border,
-      cardColor: surface,
-      modalColor: elevated,
-      popoverColor: elevated,
       // Naive shows its bar on mouseenter and hides it on mouseleave. A tap emulates the
       // enter and never the leave, so on touch the bar stuck on screen after every touch.
       ...(touch ? { scrollbarColor: "transparent", scrollbarColorHover: "transparent" } : {}),
@@ -186,8 +212,8 @@ export function createInterfaceTheme(
       textColorPressedPrimary: textOnAccent(accent.primaryColorPressed),
       textColorFocusPrimary: textOnAccent(accent.primaryColor),
     },
-    Card: { borderRadius: "var(--radius-panel)" },
-    Dialog: { borderRadius: "var(--radius-panel)", titleFontWeight: "600" },
+    Card: { borderRadius: "8px" },
+    Dialog: { borderRadius: "12px", titleFontWeight: "700" },
     Switch: {
       railBorderRadiusSmall: "999px",
       railBorderRadiusMedium: "999px",

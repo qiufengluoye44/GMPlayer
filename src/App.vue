@@ -8,7 +8,7 @@
     <div :class="appBodyClasses">
       <div
         class="app-layout-wrapper"
-        :style="{ '--sidebar-width': setting.sidebarCollapsed ? '56px' : '208px' }"
+        :style="{ '--sidebar-width': setting.sidebarCollapsed ? '72px' : '256px' }"
       >
         <Sidebar />
         <n-layout
@@ -1434,7 +1434,7 @@ onBeforeUnmount(() => {
 .nav-drag-layer {
   position: fixed;
   top: 0;
-  left: var(--sidebar-width, 208px);
+  left: var(--sidebar-width, 256px);
   right: calc(
     var(--app-floating-control-inset, 14px) + var(--app-titlebar-width, 114px) +
       var(--app-titlebar-gap, 10px)
@@ -1457,7 +1457,7 @@ onBeforeUnmount(() => {
 .app-nav-overlay {
   position: fixed;
   top: var(--app-floating-control-top);
-  left: calc(var(--sidebar-width, 208px) + var(--app-floating-control-inset, 14px));
+  left: calc(var(--sidebar-width, 256px) + var(--app-floating-control-inset, 14px));
   right: var(--app-floating-control-inset, 14px);
   width: auto;
   z-index: 1600;

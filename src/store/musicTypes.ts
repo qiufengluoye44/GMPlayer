@@ -143,7 +143,7 @@ export const createDefaultPersistData = (): PersistData => ({
   shuffleState: null,
   playSongTime: createDefaultPlaySongTime(),
   playbackSnapshot: createDefaultPlaybackSnapshot(),
-  playVolume: 0.7,
+  playVolume: 1,
   playVolumeMute: 0,
   playlistState: 0,
   playHistory: [],

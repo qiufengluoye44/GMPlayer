@@ -46,9 +46,14 @@
               :src="getCoverUrl(item.cover, 300)"
               @error="hideBrokenShadow"
             />
-            <n-icon class="play" size="40">
-              <PlayOne theme="filled" />
-            </n-icon>
+            <n-icon
+              v-button
+              class="play"
+              size="40"
+              :aria-label="t('general.name.play')"
+              :component="PlayArrowRound"
+              @click="onPlayIconClick(item, $event)"
+            />
             <div class="description" v-if="listType != 'topList'">
               <div class="num" v-if="listType == 'playlist'">
                 <n-icon>
@@ -112,16 +117,20 @@
 
 <script setup>
 import { NIcon } from "naive-ui";
-import { PlayOne, Headset, LinkTwo, Like, Unlike, Editor, DeleteFour } from "@icon-park/vue-next";
+import { Headset, LinkTwo, Like, Unlike, Editor, DeleteFour } from "@icon-park/vue-next";
+import { PlayArrowRound } from "@vicons/material";
 import { useI18n } from "vue-i18n";
 import { delPlayList, likePlaylist } from "@/api/playlist";
-import { likeAlbum } from "@/api/album";
+import { getAlbum, likeAlbum } from "@/api/album";
 import { musicStore, userStore, settingStore } from "@/store";
 import { useRouter } from "vue-router";
 import AllArtists from "./AllArtists.vue";
 import PlaylistUpdate from "@/components/DataModal/PlaylistUpdate.vue";
 import getCoverUrl from "@/utils/ncm/getCoverUrl";
+import { transformSongData } from "@/utils/ncm/transformSongData";
 import { useLayerNavigation } from "@/utils/navigation";
+import { usePlayAllSong } from "@/composables/usePlayAllSong";
+import { vButton } from "@/utils/ui/buttonRole";
 
 // 悬停时的模糊光晕只是装饰层，用裸 <img> 而不是第二个 n-image：
 // 同一 URL 走浏览器缓存，省下的是每格多一份 n-image 组件实例与 DOM。
@@ -135,6 +144,8 @@ const navigation = useLayerNavigation();
 const music = musicStore();
 const user = userStore();
 const setting = settingStore();
+const { playAllSong } = usePlayAllSong();
+const playingAlbumId = ref(null);
 const props = defineProps({
   // 列表数据
   listData: {
@@ -149,7 +160,7 @@ const props = defineProps({
   // 自定义列数
   columns: {
     type: String,
-    default: "3 s:4 m:5 l:6",
+    default: "2 s:3 m:4 l:5",
   },
   // 折叠栅格
   gridCollapsed: {
@@ -321,6 +332,40 @@ const toLink = (id, origin) => {
   }
 };
 
+// 专辑卡片上的播放按钮：直接取专辑曲目并开始播放，不跳详情。
+// 其它类型暂时保持原行为（点击冒泡到卡片，进入详情）。
+const onPlayIconClick = (item, event) => {
+  if (props.listType !== "album") return;
+  event.stopPropagation();
+  void playAlbum(item);
+};
+
+const playAlbum = async (item) => {
+  if (playingAlbumId.value !== null) return;
+  playingAlbumId.value = item.id;
+  try {
+    const res = await getAlbum(item.id, { hiddenBar: true });
+    if (!res?.songs?.length) {
+      $message.error(t("general.message.acquisitionFailed"));
+      return;
+    }
+    const albumCover = res.album?.picUrl;
+    const songs = transformSongData(res.songs, {
+      sourceId: item.id,
+      albumTransform: (v) => {
+        if (albumCover) v.al.picUrl = albumCover;
+        return v.al;
+      },
+    });
+    playAllSong(songs);
+  } catch (err) {
+    console.error("[coverlists] play album failed", err);
+    $message.error(t("general.message.acquisitionFailed"));
+  } finally {
+    playingAlbumId.value = null;
+  }
+};
+
 // 删除歌单
 const toDelPlayList = (data) => {
   if (data.id === user.getUserPlayLists?.own[0].id) {
@@ -467,7 +512,6 @@ onMounted(() => {
         z-index: 1;
         :deep(img) {
           width: 100%;
-          transition: transform var(--duration-300) var(--ease-out);
         }
         .cover-loading {
           position: relative;
@@ -549,9 +593,6 @@ onMounted(() => {
           box-shadow: var(--shadow-3);
           .coverImg {
             filter: brightness(0.72);
-            :deep(img) {
-              transform: scale(1.08);
-            }
           }
           .play {
             transform: scale(1);

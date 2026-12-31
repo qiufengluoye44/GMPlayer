@@ -73,9 +73,9 @@ export function useSettingsSections() {
           label: "setting.theme",
           control: "select",
           options: [
+            { label: "setting.themeModeSystem", value: "system" },
             { label: "nav.avatar.light", value: "light" },
             { label: "nav.avatar.dark", value: "dark" },
-            { label: "setting.themeModeSystem", value: "system" },
           ],
         },
       ],

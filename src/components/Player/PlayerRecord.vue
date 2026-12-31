@@ -175,6 +175,7 @@
             <n-icon size="18" :component="VolumeUpRound" />
           </template>
         </BouncingSlider>
+        <span class="volume-percent">{{ volumePercent }}%</span>
       </div>
     </div>
   </div>
@@ -230,6 +231,10 @@ const { incoming: mixIncoming } = useAutoMixVisual();
 const user = userStore();
 const setting = settingStore();
 const { persistData } = storeToRefs(music);
+const volumePercent = computed(() => {
+  const value = Number(persistData.value.playVolume);
+  return Math.round((Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1) * 100);
+});
 const { t } = useI18n();
 const isTauriEnv = ref(typeof window !== "undefined" && "__TAURI__" in window);
 const sharedLayoutIds = computed(() => getDesktopPlayerSharedLayoutIds(music.getPlaySongData?.id));
@@ -346,9 +351,26 @@ const routerJump = (url, query) => {
   /* 高度预算：控件区约 15rem + 纵向 gap 2rem + 上下对称 padding 各 2.5rem；
      stage 高为封面的 1.25 倍，故预算需除以 1.25 */
   --cover-controls-budget: 19.5rem;
+  --cover-viewport-height: 100vh;
+  --cover-padding-bottom-base: 2.5rem;
+  --cover-padding-top: max(
+    3.25rem,
+    calc(var(--close-handle-safe-top, 0px) + var(--close-handle-gap, 2rem) + 1.25rem)
+  );
   --cover-size: max(
     10rem,
-    min(50vh, 38vw, calc((100vh - var(--cover-controls-budget) - 5rem) / 1.18))
+    min(
+      50vh,
+      38vw,
+      calc(
+        (
+            var(--cover-viewport-height) - var(--cover-controls-budget) - var(
+                --cover-padding-top
+              ) - var(--cover-padding-bottom-base)
+          ) /
+          1.18
+      )
+    )
   );
   position: relative;
   width: 100%;
@@ -359,15 +381,31 @@ const routerJump = (url, query) => {
   /* 顶部为绝对定位的关闭手柄保留出画余量（矮窗口不被居中布局顶出视口）；
      底部 padding 额外偏置 0.06×封面：唱臂预留区视觉上偏空，
      纯几何居中会显得整体偏下，此处做光学居中（预算中 1.18 = 1.12 + 0.06） */
-  padding: 2.5rem 0 calc(2.5rem + var(--cover-size) * 0.06);
+  padding: var(--cover-padding-top) 0
+    calc(var(--cover-padding-bottom-base) + var(--cover-size) * 0.06);
+
+  @supports (height: 100dvh) {
+    --cover-viewport-height: 100dvh;
+  }
 
   @media screen and (max-height: 768px) {
+    --cover-padding-bottom-base: 2.25rem;
     --cover-size: max(
       9rem,
-      min(45vh, 38vw, calc((100vh - var(--cover-controls-budget) - 4.5rem) / 1.18))
+      min(
+        45vh,
+        38vw,
+        calc(
+          (
+              var(--cover-viewport-height) - var(--cover-controls-budget) - var(
+                  --cover-padding-top
+                ) - var(--cover-padding-bottom-base)
+            ) /
+            1.18
+        )
+      )
     );
     gap: 1.5rem;
-    padding: 2.25rem 0 calc(2.25rem + var(--cover-size) * 0.06);
   }
   @media (hover: hover) {
     &:hover {
@@ -487,8 +525,10 @@ const routerJump = (url, query) => {
     flex-direction: column;
     gap: 1.25rem;
     color: var(--main-cover-mix-color, rgb(239, 239, 239));
-    // 整块自己混到背景上（同右侧歌词的 .right）：入场、切换时它自己淡入位移，混合不断。
-    mix-blend-mode: plus-lighter;
+    // Text stays on normal blending: plus-lighter over a bright cover clips
+    // near-white text to pure white and makes it look over-bright. Icons and
+    // sliders keep their own luminous blend below.
+    mix-blend-mode: normal;
 
     :deep(.n-icon),
     :deep(svg),
@@ -511,7 +551,7 @@ const routerJump = (url, query) => {
         min-width: 0;
         flex-direction: column;
         gap: 0.25rem;
-        mix-blend-mode: plus-lighter;
+        mix-blend-mode: normal;
         .name {
           font-size: 1.5rem;
           font-weight: 600;
@@ -570,7 +610,7 @@ const routerJump = (url, query) => {
           font-size: 0.75rem;
           opacity: 1;
           min-width: 36px;
-          mix-blend-mode: plus-lighter;
+          mix-blend-mode: normal;
           &:last-child {
             text-align: right;
           }
@@ -639,10 +679,24 @@ const routerJump = (url, query) => {
     }
     .volume-control {
       display: flex;
+      flex-direction: column;
       align-items: center;
+      gap: 0.45rem;
       :deep(.n-icon) {
         color: var(--main-cover-mix-color, rgb(239, 239, 239));
         opacity: 1;
+      }
+
+      :deep(.bouncing-slider) {
+        width: 100%;
+      }
+
+      .volume-percent {
+        color: var(--main-cover-mix-color, rgb(239, 239, 239));
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        mix-blend-mode: normal;
       }
     }
   }

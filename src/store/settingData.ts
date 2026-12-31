@@ -124,6 +124,8 @@ interface SettingDataState {
   closeBehavior: "ask" | "tray" | "exit";
   // Sidebar collapsed state
   sidebarCollapsed: boolean;
+  /** One-time audio-defaults migration marker (see migrateLegacySettingPayload). */
+  settingsRevision: number;
 }
 
 const DSP_EQ_FREQUENCY_SETS: Record<number, number[]> = {
@@ -180,6 +182,29 @@ export function migrateLegacySettingPayload(payload: any): any {
   if (!("themeMode" in payload) && ("themeAuto" in payload || "theme" in payload)) {
     payload.themeMode = payload.themeAuto ? "system" : payload.theme;
   }
+  // Revision 2: loudness normalization defaults off. Revision 3: the default
+  // accent follows Apple Music's system blue. Older payloads persisted the
+  // previous defaults even when the user never touched them, so clear those
+  // once. After this marker exists, a user's choice is respected.
+  if (!(Number(payload.settingsRevision) >= 2)) {
+    payload.autoMixVolumeNorm = false;
+  }
+  if (!(Number(payload.settingsRevision) >= 3)) {
+    payload.themeType = "blue";
+  }
+  // Revision 4: the light/dark toggle now has its own follow-system mode,
+  // which is the default; clear the old explicit light/dark choice once.
+  if (!(Number(payload.settingsRevision) >= 4)) {
+    payload.themeMode = "system";
+    payload.themeAuto = true;
+  }
+  // Revision 5: the accent is locked to Apple Music Blue for good; older
+  // custom or preset colors are cleared once.
+  if (!(Number(payload.settingsRevision) >= 5)) {
+    payload.themeType = "blue";
+    payload.themeData = {};
+  }
+  payload.settingsRevision = Math.max(Number(payload.settingsRevision) || 0, 5);
   return payload;
 }
 
@@ -242,7 +267,7 @@ const useSettingDataStore = defineStore("settingData", {
       theme: "light",
       themeMode: "system",
       themeAuto: true,
-      themeType: "red",
+      themeType: "blue",
       themeData: {},
       searchHistory: true,
       bannerShow: true,
@@ -304,7 +329,7 @@ const useSettingDataStore = defineStore("settingData", {
       autoMixCrossfadeDuration: 8,
       autoMixBpmMatch: true,
       autoMixBeatAlign: true,
-      autoMixVolumeNorm: true,
+      autoMixVolumeNorm: false,
       autoMixTransitionEffects: true,
       autoMixVocalGuard: true,
       autoMixEmotionalTransition: true,
@@ -326,6 +351,7 @@ const useSettingDataStore = defineStore("settingData", {
       closeBehavior: "ask",
       // Sidebar collapsed state
       sidebarCollapsed: false,
+      settingsRevision: 5,
     };
   },
   getters: {
