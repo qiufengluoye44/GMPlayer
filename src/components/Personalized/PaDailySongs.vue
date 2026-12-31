@@ -184,7 +184,6 @@ onMounted(getDailySongsData);
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--duration-400) var(--ease-out);
 }
 
 .date-badge {
@@ -293,8 +292,7 @@ onMounted(getDailySongsData);
   cursor: pointer;
   transition:
     background-color var(--duration-200) var(--ease-out),
-    border-color var(--duration-200) var(--ease-out),
-    transform var(--duration-200) var(--ease-out);
+    border-color var(--duration-200) var(--ease-out);
 }
 
 .daily-card:focus-visible,
@@ -305,13 +303,7 @@ onMounted(getDailySongsData);
 
 @media (hover: hover) {
   .daily-card:hover {
-    .artwork {
-      transform: scale(1.035);
-    }
-
-    .play-button {
-      transform: translateY(-2px);
-    }
+    cursor: pointer;
   }
 }
 

@@ -1,0 +1,70 @@
+// San Francisco (SF Pro Text / Display) for Latin, Greek and Cyrillic text.
+// Subsetted to those scripts (~110-130 KB per weight, woff2). CJK glyphs are
+// intentionally absent so they fall through to PingFang SC in the UI font stack.
+//
+// This stylesheet is loaded from its own async JS chunk (see loadAppleFonts.ts)
+// after the first paint, so none of these files blocks the main bundle.
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: url("../assets/fonts/sf-pro/sf-pro-text-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: url("../assets/fonts/sf-pro/sf-pro-text-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: url("../assets/fonts/sf-pro/sf-pro-text-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: url("../assets/fonts/sf-pro/sf-pro-text-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: url("../assets/fonts/sf-pro/sf-pro-display-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: url("../assets/fonts/sf-pro/sf-pro-display-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: url("../assets/fonts/sf-pro/sf-pro-display-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: url("../assets/fonts/sf-pro/sf-pro-display-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

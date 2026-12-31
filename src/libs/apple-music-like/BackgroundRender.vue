@@ -11,6 +11,7 @@ import {
   MeshGradientRenderer,
 } from "@applemusic-like-lyrics/core";
 import { ref, onMounted, onUnmounted, watch } from "vue";
+import { ensureFoldFreeMesh } from "./foldFreeMesh";
 
 interface BackgroundRenderProps {
   album?: string;
@@ -37,6 +38,13 @@ const wrapperRef = ref<HTMLDivElement | null>(null);
 
 onMounted(() => {
   coreBGRenderRef.value = CoreBackgroundRender.new(props.renderer ?? MeshGradientRenderer);
+  if (!props.renderer || props.renderer === MeshGradientRenderer) {
+    // AMLL picks a random mesh preset per album, and several presets fold their
+    // patches into hard-edged colour blocks. Reject folded candidates before
+    // they reach the canvas (see `foldFreeMesh.ts`).
+    const wrapper = coreBGRenderRef.value as unknown as { getRenderer?: () => unknown };
+    ensureFoldFreeMesh(wrapper.getRenderer?.());
+  }
 
   // Set initial values
   if (props.album) coreBGRenderRef.value?.setAlbum(props.album);

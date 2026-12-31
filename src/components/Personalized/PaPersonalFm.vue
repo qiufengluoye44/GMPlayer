@@ -304,14 +304,7 @@ onMounted(() => {
   transition:
     color var(--duration-150) ease,
     background-color var(--duration-150) ease,
-    border-color var(--duration-150) ease,
-    transform var(--duration-150) ease;
-}
-
-@media (hover: hover) {
-  .control-button:hover {
-    transform: translateY(-1px);
-  }
+    border-color var(--duration-150) ease;
 }
 
 .control-button:active {

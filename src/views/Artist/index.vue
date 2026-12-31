@@ -527,6 +527,9 @@ watch(
   .content {
     position: relative;
     overflow: clip;
+    // Keep enough height during the out-in tab transition that the shared
+    // scroller cannot clamp its position while the new tab mounts.
+    min-height: calc(100dvh - 150px);
   }
 
   @media (max-width: 768px) {

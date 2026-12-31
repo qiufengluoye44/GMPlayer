@@ -692,7 +692,10 @@ onBeforeUnmount(() => {
   // also catches rails inside routed pages (for example Settings' virtual list),
   // shifting those rails left by the queue width when the inline queue is open.
   > :deep(.n-scrollbar > .n-scrollbar-rail--vertical) {
+    top: var(--content-scrollbar-top, 66px) !important;
     right: var(--content-scrollbar-right) !important;
+    bottom: var(--content-scrollbar-bottom, 12px) !important;
+    height: auto !important;
     // `.main` 设了 position:relative + z-index:2，与滚动条 thumb(Naive 内部 z-index:1)
     // 共享同一层叠上下文（.n-scrollbar / .n-scrollbar-container 均不成栈），
     // 内容层因此盖在 thumb 之上、吞掉拖拽。抬高 rail 使 thumb 位于内容之上即可恢复拖拽；

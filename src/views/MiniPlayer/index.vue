@@ -337,6 +337,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, shallowRef, nextTick, onMounted, onUnmounted } from "vue";
 import { usePlayerBridge } from "@/utils/tauri/player/bridge";
+import { APPLE_FONT_STACK } from "@/utils/ui/appleFontStack";
 import { windowManager } from "@/utils/tauri/window/manager";
 import { useMiniCoverFrame } from "./useMiniCoverFrame";
 import MiniCoverFrame from "./MiniCoverFrame.vue";
@@ -392,7 +393,7 @@ const amllStyles = computed(() => ({
   "--amll-lyric-view-color": state.accentColor ? `rgb(${state.accentColor})` : "rgb(239, 239, 239)",
   "--amll-lp-font-size": "22px",
   "font-weight": bridge.settings.lyricFontWeight || "bold",
-  "font-family": bridge.settings.lyricFont || "HarmonyOS Sans SC",
+  "font-family": bridge.settings.lyricFont || APPLE_FONT_STACK,
   "letter-spacing": bridge.settings.lyricLetterSpacing || "normal",
   "font-size": "22px",
 }));
@@ -528,11 +529,7 @@ onUnmounted(() => {
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   color: #fff;
-  font-family:
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-family-ui);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

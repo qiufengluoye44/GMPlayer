@@ -466,7 +466,9 @@ const lyricControlsVisible = ref(false);
 const lyricControlsActive = computed(
   () => activeMobileLayer.value === 2 && music.showBigPlayer && !props.queueOpen,
 );
-const LYRIC_CONTROLS_IDLE_MS = 3000;
+// Apple Music hides the lyric-screen controls on a short idle beat; 3s + the
+// 0.5s fade read as sluggish, so the window is 2s here.
+const LYRIC_CONTROLS_IDLE_MS = 2000;
 let lyricControlsTimer: ReturnType<typeof setTimeout> | null = null;
 let controlsPointerId: number | null = null;
 let controlsResizeObserver: ResizeObserver | null = null;
@@ -1484,6 +1486,9 @@ defineExpose({
       align-items: center;
       gap: 8px;
       margin-top: 8px;
+      // Reserve the quality badge's height while resolving has no badge yet,
+      // otherwise the transport below bobs 4px during a track switch.
+      min-height: 21px;
       font-size: max(1.2vh, 0.7rem);
       font-variant-numeric: tabular-nums;
       opacity: var(--mobile-time-opacity);

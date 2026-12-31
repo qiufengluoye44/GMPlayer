@@ -169,7 +169,11 @@ export default defineConfig(({ mode }) => {
               cleanupOutdatedCaches: true,
               // The segmenter's dictionaries (~6 MB) load at idle; every update re-downloading them
               // as precache would cost more than the first fetch, so they are cached on use.
-              globIgnores: ["**/lyric_segmenter_bg-*.wasm"],
+              // The SF Pro webfont ships as its own idle-loaded chunk; keep it out of
+              // the precache so an update does not re-download ~1 MB of fonts and the
+              // first visit does not fetch them before the UI is interactive. The
+              // runtimeCaching rule below caches them on first use instead.
+              globIgnores: ["**/lyric_segmenter_bg-*.wasm", "**/sf-pro-*.woff2"],
               runtimeCaching: [
                 {
                   urlPattern: /lyric_segmenter_bg-[^/]*\.wasm$/,

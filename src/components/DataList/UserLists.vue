@@ -195,7 +195,6 @@ const toUser = (id) => {
           }
           .coverImg {
             filter: brightness(0.8);
-            transform: scale(1.05);
           }
           .shadow {
             opacity: 1;

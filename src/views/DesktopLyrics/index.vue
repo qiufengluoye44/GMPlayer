@@ -247,6 +247,7 @@
 import { ref, computed, watch, shallowRef, onMounted, onUnmounted, nextTick } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { usePlayerBridge } from "@/utils/tauri/player/bridge";
+import { APPLE_FONT_STACK } from "@/utils/ui/appleFontStack";
 import { windowManager } from "@/utils/tauri/window/manager";
 import LyricScroll from "@/components/Lyric/LyricScroll.vue";
 import type { AMLLLine, AMLLWord } from "@/utils/LyricsProcessor";
@@ -905,7 +906,7 @@ const secondaryColor = computed(() =>
 
 const lyricTextStyle = computed(() => ({
   fontWeight: bridge.settings.lyricFontWeight || "bold",
-  fontFamily: bridge.settings.lyricFont || "HarmonyOS Sans SC",
+  fontFamily: bridge.settings.lyricFont || APPLE_FONT_STACK,
   letterSpacing: bridge.settings.lyricLetterSpacing || "normal",
   "--active-color": accentColor.value,
   "--inactive-color": inactiveColor.value,
@@ -1378,12 +1379,7 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family:
-    "HarmonyOS Sans SC",
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-family-ui);
 }
 
 .header-center {
@@ -1674,12 +1670,7 @@ onUnmounted(() => {
   color: rgba(255, 255, 255, 0.7);
   margin-top: 2px;
   text-shadow: none;
-  font-family:
-    "HarmonyOS Sans SC",
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-family-ui);
 
   &[data-scroll="true"] {
     box-sizing: border-box;

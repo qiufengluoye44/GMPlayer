@@ -92,32 +92,58 @@
               </div>
               <div class="history-list" v-if="music.getSearchHistory[0] && setting.searchHistory">
                 <div class="list-title">
-                  <n-icon size="16" :component="History" />
-                  <n-text>{{ $t("nav.search.history") }}</n-text>
+                  <span>{{ $t("nav.search.history") }}</span>
+                  <n-popover
+                    v-model:show="historyConfirmVisible"
+                    trigger="click"
+                    placement="bottom-end"
+                    :show-arrow="false"
+                    :style="{
+                      padding: '0',
+                      backgroundColor: 'transparent',
+                      boxShadow: 'none',
+                      border: 'none',
+                    }"
+                  >
+                    <template #trigger>
+                      <button type="button" class="del" :aria-label="$t('nav.search.delHistory')">
+                        <n-icon size="14">
+                          <DeleteFour theme="filled" />
+                        </n-icon>
+                        <span>{{ $t("nav.search.delHistory") }}</span>
+                      </button>
+                    </template>
+                    <div class="history-confirm" role="alertdialog">
+                      <span class="history-confirm__text">{{ $t("nav.search.clearConfirm") }}</span>
+                      <div class="history-confirm__actions">
+                        <button
+                          type="button"
+                          class="history-confirm__cancel"
+                          @click="historyConfirmVisible = false"
+                        >
+                          {{ $t("general.dialog.cancel") }}
+                        </button>
+                        <button type="button" class="history-confirm__danger" @click="clearHistory">
+                          {{ $t("nav.search.clear") }}
+                        </button>
+                      </div>
+                    </div>
+                  </n-popover>
                 </div>
-                <n-space>
-                  <n-tag
+                <div class="history-chips">
+                  <button
                     v-for="item in music.getSearchHistory"
                     :key="item"
-                    :bordered="false"
-                    round
+                    type="button"
+                    class="history-chip"
                     v-html="item"
                     @click="toSearch(item, 0)"
                   />
-                </n-space>
-                <div v-button class="del" @click="delHistory">
-                  <n-icon size="16" :depth="3">
-                    <DeleteFour theme="filled" />
-                  </n-icon>
-                  <n-text :depth="3">{{ $t("nav.search.delHistory") }}</n-text>
                 </div>
               </div>
               <div class="hot-list" v-if="searchData.hot[0]">
                 <div class="list-title">
-                  <n-icon size="16">
-                    <Fire theme="filled" />
-                  </n-icon>
-                  <n-text>{{ $t("nav.search.hotList") }}</n-text>
+                  <span>{{ $t("nav.search.hotList") }}</span>
                 </div>
                 <div
                   class="hot-item"
@@ -129,9 +155,9 @@
                   <div class="title">
                     <span class="name">
                       <span class="label">{{ item.searchWord }}</span>
-                      <n-tag v-if="item.iconUrl" class="tag" round :bordered="false" size="small">
+                      <span v-if="item.iconUrl" class="tag">
                         {{ item.iconType == 1 ? "HOT" : "UP" }}
-                      </n-tag>
+                      </span>
                     </span>
                     <n-text class="tip" depth="3" v-html="item.content" />
                   </div>
@@ -245,21 +271,10 @@
 </template>
 
 <script setup>
-import { vButton } from "@/utils/ui/buttonRole";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { animateMini } from "motion-v";
 import { getSearchHot, getSearchSuggest } from "@/api/search";
-import {
-  Search,
-  MusicOne,
-  Voice,
-  RecordDisc,
-  Record,
-  Find,
-  Fire,
-  History,
-  DeleteFour,
-} from "@icon-park/vue-next";
+import { Search, MusicOne, Voice, RecordDisc, Record, Find, DeleteFour } from "@icon-park/vue-next";
 import { useI18n } from "vue-i18n";
 import { musicStore, settingStore } from "@/store";
 import { useLayerNavigation } from "@/utils/navigation";
@@ -292,6 +307,7 @@ const searchInpRef = ref(null);
 const searchRootRef = ref(null);
 const searchAnchorRef = ref(null);
 const rendered = ref(false);
+const historyConfirmVisible = ref(false);
 // Keep the mobile surface intact until its exit animation finishes.
 const expanded = computed(() => (isMobile.value ? rendered.value : active.value));
 const searchHotLoading = ref(false);
@@ -360,20 +376,16 @@ const inputkeydown = (event) => {
 };
 const closeSearchPanel = (event) => {
   if (!active.value || isMobile.value || searchRootRef.value?.contains(event.target)) return;
+  // The confirmation popover is teleported to <body>; a click inside it is not
+  // an outside click and must not collapse the search panel underneath.
+  if (event.target instanceof Element && event.target.closest(".history-confirm")) return;
   closeSearchPanelState();
 };
-const delHistory = () =>
-  $dialog.warning({
-    class: "s-dialog",
-    title: t("general.dialog.delete"),
-    content: t("nav.search.tip"),
-    positiveText: t("general.dialog.delete"),
-    negativeText: t("general.dialog.cancel"),
-    onPositiveClick: () => {
-      music.setSearchHistory(null, true);
-      $message.success(t("general.message.deleteSuccess"));
-    },
-  });
+const clearHistory = () => {
+  music.setSearchHistory(null, true);
+  historyConfirmVisible.value = false;
+  $message.success(t("general.message.deleteSuccess"));
+};
 
 // Mobile: the layer fades over the page while its field grows out of the Nav button, like a
 // native search bar. Clipping the whole layer instead wiped a hard edge across the page and,
@@ -544,116 +556,65 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+.search-anchor {
+  position: relative;
+  width: inherit;
+  min-width: 0;
+}
+
 .searchInp {
+  --search-text: var(--apple-text, var(--n-text-color));
+  --search-secondary: var(--apple-secondary, var(--n-text-color-3));
+  --search-surface-bg: var(
+    --apple-elevated,
+    color-mix(in srgb, var(--n-text-color) 6%, transparent)
+  );
+  --search-hover: var(--apple-hover, var(--n-border-color));
   position: relative;
   z-index: 1;
-  width: clamp(180px, 22vw, 260px);
+  width: clamp(200px, 22vw, 260px);
   display: flex;
   justify-content: flex-start;
   pointer-events: none;
-  --search-surface-bg: var(--material-regular-bg);
-  --search-surface-bg-focus: var(--surface-content);
-  --search-dropdown-bg: var(--material-regular-bg);
-  --search-surface-border: var(--material-border);
-  --search-chip-bg: color-mix(in srgb, var(--content-panel-bg, #fff) 90%, var(--main-color) 10%);
-  --search-chip-bg-hover: color-mix(
-    in srgb,
-    var(--content-panel-bg, #fff) 82%,
-    var(--main-color) 18%
-  );
-  --search-chip-border: color-mix(in srgb, var(--main-color) 24%, transparent);
-  --search-chip-text: var(--n-text-color-2, inherit);
-  --search-backdrop-filter: var(--material-filter);
-  --search-dropdown-backdrop-filter: var(--material-filter);
 
   @media (max-width: 450px) {
     width: auto;
   }
 
   &.active {
-    z-index: var(--z-search-overlay, 1900);
+    z-index: var(--z-search-overlay, 2200);
   }
 
   .input {
-    // Authoritative size for BOTH the typed text and the placeholder: Naive gives
-    // the input `font-size: var(--n-font-size)` and every child (input-el,
-    // placeholder) `font-size: inherit`. The global fontSizeMedium bump (14→15px)
-    // flowed straight into this, so the 7-glyph "搜索音乐/视频" placeholder outgrew
-    // its box and clipped "频". Pin it here rather than chasing `.n-input__placeholder`.
+    // Keep the compact placeholder on one line in the narrow nav trigger.
     --n-font-size: 13px;
     --n-color: transparent;
     --n-color-focus: transparent;
     --n-color-hover: transparent;
-    --n-border: 1px solid var(--search-surface-border);
-    --n-border-hover: 1px solid var(--main-color);
-    --n-border-focus: 1px solid var(--main-color);
-    --n-box-shadow-focus: 0 0 0 2px var(--main-second-color);
+    --n-border: 1px solid transparent;
+    --n-border-hover: 1px solid transparent;
+    --n-border-focus: 1px solid transparent;
+    --n-border-radius: 10px;
+    --n-box-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--apple-blue) 16%, transparent);
     pointer-events: auto;
     width: 100%;
-    height: 32px;
+    height: 36px;
     overflow: hidden;
-    background-color: var(--search-surface-bg);
-    -webkit-backdrop-filter: var(--search-backdrop-filter);
-    backdrop-filter: var(--search-backdrop-filter);
-    box-shadow:
-      0 8px 24px rgb(0 0 0 / 8%),
-      inset 0 0 0 1px var(--acrylic-border, rgba(255, 255, 255, 0.16));
+    background-color: var(--search-surface-bg) !important;
+    box-shadow: none;
     transition:
-      width var(--duration-300) var(--ease-out),
-      background-color var(--duration-200) var(--ease-out),
-      box-shadow var(--duration-200) var(--ease-out);
-
-    @media (max-width: 450px) {
-      width: 36px;
-      height: 36px;
-      border-radius: var(--radius-pill);
-      box-shadow:
-        0 8px 20px rgb(0 0 0 / 8%),
-        inset 0 0 0 1px var(--acrylic-border, rgba(255, 255, 255, 0.16));
-    }
-
-    &.focus {
-      width: 100%;
-      background-color: var(--search-surface-bg-focus);
-
-      :deep(input) {
-        color: var(--text-primary);
-      }
-
-      @media (max-width: 450px) {
-        width: min(54vw, 220px);
-        height: 32px;
-        border-radius: var(--radius-pill);
-      }
-
-      @media (max-width: 380px) {
-        width: 50vw;
-      }
-
-      @media (max-width: 320px) {
-        width: 48vw;
-      }
-    }
+      background-color var(--duration-150) var(--ease-out),
+      box-shadow var(--duration-150) var(--ease-out);
 
     :deep(.n-input-wrapper) {
       background-color: transparent !important;
-      // The placeholder is an absolute overflow:hidden layer that fills this
-      // wrapper's content box, so its right clip edge sits at the padding edge.
-      // 10px each side left the 7-glyph "搜索音乐/视频" a hair too wide and shaved
-      // "频". The prefix icon already insets the left, so trim the right to give
-      // the text box the extra couple px it needs.
-      padding-left: 10px;
-      padding-right: 6px;
-
-      @media (max-width: 450px) {
-        padding-inline: 0;
-        justify-content: center;
-      }
+      padding-inline: 12px;
     }
 
     :deep(.n-input__input-el) {
-      background-color: transparent !important;
-      height: 32px;
+      height: 36px;
+      color: var(--search-text);
+      caret-color: var(--apple-blue, var(--main-color));
     }
 
     :deep(.n-input__input),
@@ -663,325 +624,459 @@ onBeforeUnmount(() => {
       background-color: transparent !important;
     }
 
-    :deep(.n-input__prefix) {
-      margin-right: 4px;
-
-      @media (max-width: 450px) {
-        margin-right: 0;
-      }
+    :deep(.n-input__placeholder) {
+      color: var(--search-secondary);
     }
 
     :deep(.n-input__prefix) {
+      margin-right: 6px;
+
       .n-icon {
-        transition: color var(--duration-300) var(--ease-out);
-        &.active {
-          color: var(--main-color);
-        }
+        color: var(--search-secondary);
+        transition: color var(--duration-150) var(--ease-out);
       }
     }
 
-    @media (max-width: 450px) {
-      &:not(.focus) {
-        :deep(.n-input__input),
-        :deep(.n-input__suffix) {
-          display: none;
-        }
-      }
+    &.focus {
+      background-color: var(--search-surface-bg) !important;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--apple-blue) 16%, transparent);
 
-      &.focus {
-        :deep(.n-input-wrapper) {
-          padding-inline: 10px;
-          justify-content: flex-start;
-        }
-
-        :deep(.n-input__prefix) {
-          margin-right: 4px;
-        }
+      :deep(.n-input__prefix) .n-icon {
+        color: var(--apple-blue, var(--main-color));
       }
     }
   }
+
   .list {
     --n-color: transparent;
-    --n-border-color: var(--search-surface-border);
+    --n-border-color: transparent;
     position: absolute;
-    top: calc(var(--app-safe-area-top, 0px) + 38px);
+    top: calc(var(--app-safe-area-top, 0px) + 42px);
     left: 0;
-    border-radius: var(--radius-panel);
-    width: 280px;
-    z-index: var(--z-search-overlay, 1900);
-    pointer-events: auto;
+    z-index: var(--z-search-overlay, 2200);
+    width: 320px;
     overflow: hidden;
-    background-color: var(--search-dropdown-bg);
-    -webkit-backdrop-filter: var(--search-dropdown-backdrop-filter);
-    backdrop-filter: var(--search-dropdown-backdrop-filter);
-    box-shadow:
-      0 18px 46px rgb(0 0 0 / 14%),
-      inset 0 0 0 1px var(--acrylic-border, rgba(255, 255, 255, 0.14));
-
-    @media (min-width: 769px) {
-      &.search-dropdown-enter-active,
-      &.search-dropdown-leave-active {
-        transition:
-          clip-path var(--duration-300) var(--ease-out),
-          opacity var(--duration-200) var(--ease-out);
-      }
-
-      &.search-dropdown-enter-from,
-      &.search-dropdown-leave-to {
-        clip-path: inset(0 0 100% 0);
-        opacity: 0;
-      }
-
-      &.search-dropdown-enter-to,
-      &.search-dropdown-leave-from {
-        clip-path: inset(0);
-        opacity: 1;
-      }
-
-      &.search-dropdown-leave-active {
-        pointer-events: none;
-      }
-    }
-
-    @media (max-width: 450px) {
-      position: fixed;
-      width: auto;
-      top: calc(var(--app-safe-area-top, 0px) + 56px);
-      right: 12px;
-      left: 12px;
-      border-radius: var(--radius-panel);
-      z-index: var(--z-search-overlay, 1900);
-    }
+    border: 1px solid var(--apple-separator, var(--border-color));
+    border-radius: 14px;
+    background-color: color-mix(
+      in srgb,
+      var(--apple-elevated, var(--app-shell-bg)) 94%,
+      transparent
+    );
+    box-shadow: 0 18px 48px rgb(0 0 0 / 18%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    pointer-events: auto;
 
     :deep(.n-card__content) {
       background-color: transparent;
     }
 
     :deep(.n-scrollbar) {
-      background-color: transparent;
       max-height: 68vh;
-      @media (max-width: 450px) {
-        max-height: min(58vh, calc(100vh - var(--app-safe-area-top, 0px) - 148px));
-        box-sizing: border-box;
-      }
-      .n-scrollbar-rail {
-        width: 4px;
-      }
-      .n-scrollbar-container {
-        background-color: transparent;
-        @media (max-width: 450px) {
-          padding-top: 8px;
-        }
-        .n-scrollbar-content {
-          background-color: transparent;
-          padding: 10px;
-          .list-title {
-            color: var(--main-color);
-            display: flex;
-            align-items: center;
-            margin-bottom: 6px;
-            .n-text {
-              margin-left: 4px;
-              font-size: 13px;
-              color: var(--main-color);
-              line-height: 0;
-            }
-          }
-          .history-list {
-            margin-bottom: 14px;
-            .n-space {
-              margin: 10px 0;
-              .n-tag {
-                --n-color: var(--search-chip-bg);
-                --n-color-hover: var(--search-chip-bg-hover);
-                --n-text-color: var(--search-chip-text);
-                --n-border: 1px solid var(--search-chip-border);
-                background-color: var(--search-chip-bg);
-                box-shadow:
-                  inset 0 0 0 1px var(--search-chip-border),
-                  0 1px 2px rgb(0 0 0 / 4%);
-                color: var(--search-chip-text);
-                font-size: 12px;
-                cursor: pointer;
-                transition: all var(--duration-300) var(--ease-out);
-                @media (hover: hover) {
-                  &:hover {
-                    background-color: var(--search-chip-bg-hover);
-                    box-shadow:
-                      inset 0 0 0 1px color-mix(in srgb, var(--main-color) 34%, transparent),
-                      0 3px 8px rgb(0 0 0 / 8%);
-                    color: var(--main-color);
-                  }
-                }
-                &:active {
-                  transform: scale(0.95);
-                }
-              }
-            }
-            .del {
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-size: 12px;
-              cursor: pointer;
-              .n-icon {
-                margin-right: 4px;
-              }
-            }
-          }
-          .hot-list {
-            margin-top: 4px;
-            .hot-item {
-              display: flex;
-              flex-direction: row;
-              align-items: center;
-              margin-bottom: 6px;
-              cursor: pointer;
-              border-radius: var(--radius-md);
-              padding: 5px;
-              transition: all var(--duration-300) var(--ease-out);
+      background-color: transparent;
+    }
 
-              &:nth-last-of-type(1) {
-                margin-bottom: 0;
-              }
+    :deep(.n-scrollbar-rail) {
+      width: 4px;
+    }
 
-              @media (hover: hover) {
-                &:hover {
-                  background-color: var(--n-border-color);
-                }
-              }
-              .num {
-                width: 26px;
-                height: 26px;
-                min-width: 26px;
-                text-align: center;
-                line-height: 26px;
-                font-size: 14px;
-                font-weight: 500;
-                margin-right: 6px;
-                &.hot {
-                  color: var(--main-color);
-                }
-              }
-              // flex:1 + min-width:0 lets the label truncate instead of pushing
-              // the row past the fixed 280px panel and getting hard-clipped.
-              .title {
-                display: flex;
-                flex-direction: column;
-                flex: 1;
-                min-width: 0;
-                .name {
-                  font-size: 14px;
-                  display: flex;
-                  flex-direction: row;
-                  align-items: center;
-                  min-width: 0;
-                  .label {
-                    min-width: 0;
-                    overflow: hidden;
-                    white-space: nowrap;
-                    text-overflow: ellipsis;
-                  }
-                  .tag {
-                    flex: 0 0 auto;
-                    transform: scale(0.9);
-                    margin-left: 6px;
-                    height: 18px;
-                    color: var(--main-color);
-                    background-color: var(--main-second-color);
-                    border-color: var(--main-color);
-                  }
-                }
-                .tip {
-                  font-size: 12px;
-                  overflow: hidden;
-                  white-space: nowrap;
-                  text-overflow: ellipsis;
-                }
-              }
-            }
-          }
-          .suggest-tip {
-            display: flex;
-            flex-direction: row;
-            justify-content: center;
-            align-items: center;
-            .n-icon {
-              margin-right: 6px;
-            }
-          }
-          .suggest-all {
-            .loading {
-              display: flex;
-              flex-direction: row;
-              justify-content: center;
-              align-items: center;
-              .n-icon {
-                margin-right: 6px;
-              }
-            }
-            .suggest-item {
-              margin-bottom: 10px;
-              &:nth-last-of-type(1) {
-                margin-bottom: 0;
-              }
-              .type {
-                color: var(--main-color);
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                margin-bottom: 4px;
-                .n-icon {
-                  margin-bottom: 2px;
-                }
-                .name {
-                  font-size: 13px;
-                  margin-left: 4px;
-                }
-              }
-              .names {
-                display: block;
-                padding: 10px 12px 10px 16px;
-                font-size: 13px;
-                cursor: pointer;
-                transition: all var(--duration-300) var(--ease-out);
-                border-radius: var(--radius-md);
-                // "name - artist" runs long; clip to one line with an ellipsis
-                // rather than wrapping to two and overflowing the row height.
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                @media (hover: hover) {
-                  &:hover {
-                    background-color: var(--n-border-color);
-                  }
-                }
-              }
-            }
-          }
-        }
+    :deep(.n-scrollbar-content) {
+      padding: 14px;
+      background-color: transparent;
+    }
+
+    @media (max-width: 450px) {
+      position: fixed;
+      inset: auto;
+      top: calc(var(--app-safe-area-top, 0px) + 56px);
+      right: 12px;
+      left: 12px;
+      width: auto;
+    }
+  }
+
+  .search-dropdown-enter-active,
+  .search-dropdown-leave-active {
+    transition:
+      clip-path var(--duration-300) var(--ease-out),
+      opacity var(--duration-200) var(--ease-out);
+  }
+
+  .search-dropdown-enter-from,
+  .search-dropdown-leave-to {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+
+  .search-dropdown-enter-to,
+  .search-dropdown-leave-from {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+
+  .search-dropdown-leave-active {
+    pointer-events: none;
+  }
+}
+
+.searchInp.search-trigger {
+  width: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+
+  .input {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+
+    :deep(.n-input-wrapper) {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    :deep(.n-input__prefix) {
+      margin-right: 0;
+    }
+
+    :deep(.n-input__input),
+    :deep(.n-input__suffix) {
+      display: none;
+    }
+  }
+}
+
+.list-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin: 0 2px 10px;
+  color: var(--apple-secondary, var(--n-text-color-3)) !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+
+  > span {
+    color: inherit;
+    font: inherit;
+  }
+}
+
+.history-list {
+  margin-bottom: 22px;
+
+  .del {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    margin: 0 -4px 0 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--apple-secondary, var(--n-text-color-3));
+    font: inherit;
+    font-size: 12px !important;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      color var(--duration-150) var(--ease-out),
+      background-color var(--duration-150) var(--ease-out);
+
+    .n-icon {
+      margin: 0 !important;
+      color: inherit;
+    }
+
+    &:hover {
+      color: var(--apple-text, var(--n-text-color));
+      background: var(--apple-hover, var(--n-border-color));
+    }
+
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+.history-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--apple-text, var(--n-text-color)) 6%, transparent);
+  color: var(--apple-text, var(--n-text-color));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color var(--duration-150) var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--apple-text, var(--n-text-color)) 10%, transparent);
+    }
+  }
+
+  &:active {
+    transform: none;
+  }
+}
+
+.history-confirm {
+  width: 220px;
+  padding: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--apple-separator, var(--border-color));
+  border-radius: 14px;
+  background: var(--apple-elevated, var(--app-shell-bg));
+  color: var(--apple-text, var(--n-text-color));
+  box-shadow: 0 18px 44px rgb(0 0 0 / 26%);
+
+  &__text {
+    display: block;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  &__cancel,
+  &__danger {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:active {
+      transform: none;
+    }
+  }
+
+  &__cancel {
+    background: color-mix(in srgb, var(--apple-text, var(--n-text-color)) 8%, transparent);
+    color: var(--apple-text, var(--n-text-color));
+  }
+
+  &__danger {
+    background: transparent;
+    color: var(--apple-danger, #ff453a);
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--apple-danger, #ff453a) 12%, transparent);
       }
     }
   }
 }
 
-.search-anchor {
-  position: relative;
-  width: inherit;
-  min-width: 0;
+.hot-list {
+  .list-title {
+    margin-bottom: 4px;
+  }
 }
+
+.hot-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 4px 4px !important;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color var(--duration-150) var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--apple-hover, var(--n-border-color)) !important;
+    }
+  }
+
+  .num {
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    color: var(--apple-secondary, var(--n-text-color-3)) !important;
+    font-size: 13px !important;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2 !important;
+    text-align: center;
+
+    &.hot {
+      color: var(--apple-text, var(--n-text-color)) !important;
+      font-weight: 600;
+    }
+  }
+
+  .title {
+    display: flex !important;
+    flex-direction: column;
+    gap: 1px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+    color: var(--apple-text, var(--n-text-color));
+    font-size: 14px !important;
+    font-weight: 500;
+    line-height: 1.35;
+
+    .label {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .tag {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      height: 16px;
+      margin-left: 6px;
+      padding: 0 5px;
+      border: 0;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--apple-text, var(--n-text-color)) 8%, transparent);
+      color: var(--apple-secondary, var(--n-text-color-3));
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      transform: none;
+    }
+  }
+
+  .tip {
+    overflow: hidden;
+    color: var(--apple-secondary, var(--n-text-color-3)) !important;
+    font-size: 12px !important;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.suggest-tip,
+.suggest-all .loading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 4px;
+  color: var(--apple-secondary, var(--n-text-color-3));
+  font-size: 13px;
+
+  .n-icon {
+    margin: 0 !important;
+    color: inherit;
+  }
+}
+
+.suggest-all {
+  .suggest-item {
+    margin-bottom: 18px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .type {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      color: var(--apple-secondary, var(--n-text-color-3));
+
+      .n-icon {
+        margin: 0;
+        color: currentColor;
+      }
+
+      .name {
+        margin-left: 0;
+        color: currentColor;
+        font-size: 12px;
+        font-weight: 600;
+      }
+    }
+
+    .names {
+      display: block;
+      min-height: 36px;
+      margin: 0 -6px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      color: var(--apple-text, var(--n-text-color));
+      font-size: 14px;
+      line-height: 1.4;
+      cursor: pointer;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      transition: background-color var(--duration-150) var(--ease-out);
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--apple-hover, var(--n-border-color));
+        }
+      }
+
+      &:active {
+        transform: none;
+      }
+    }
+  }
+}
+
 .search-toolbar {
   display: flex;
   align-items: center;
   width: 100%;
 }
+
 .search-cancel-slot {
   display: grid;
   grid-template-columns: 0fr;
   flex: 0 0 auto;
   opacity: 0;
 
-  // Animate the space taken from the input, including the localized button width.
   @media (min-width: 769px) {
     transition:
       grid-template-columns var(--duration-300) var(--ease-out),
@@ -993,10 +1088,12 @@ onBeforeUnmount(() => {
     opacity: 1;
   }
 }
+
 .search-cancel-clip {
   min-width: 0;
   overflow: hidden;
 }
+
 .search-cancel {
   display: inline-flex;
   align-items: center;
@@ -1004,102 +1101,113 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
-  border: 0;
-  padding: 0 8px;
   margin-left: 8px;
-  font: inherit;
-  white-space: nowrap;
-  color: var(--main-color);
-  cursor: pointer;
-  background: transparent;
+  padding: 0 8px;
+  border: 0;
   border-radius: var(--radius-pill);
-  pointer-events: auto;
-}
-.search-trigger {
-  --search-surface-bg: rgba(var(--app-shell-rgb, 242, 242, 244), 0.58);
-  --search-surface-border: var(--acrylic-border, rgba(0, 0, 0, 0.08));
-  --search-backdrop-filter: blur(18px) saturate(180%);
-  width: 100%;
+  background: transparent;
+  color: var(--apple-blue, var(--main-color));
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  .input {
-    pointer-events: none;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--main-color);
-    outline-offset: 2px;
-    border-radius: var(--radius-pill);
+
+  &:active {
+    transform: none;
   }
 }
+
 .searchInp:not(.mobile-search-layer) .search-cancel {
   min-width: 40px;
   min-height: 32px;
   font-size: 12px;
 }
+
 .searchInp.mobile-search-layer {
   position: fixed;
   inset: 0;
   z-index: 2200;
-  width: 100%;
-  height: 100dvh;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  padding: calc(var(--app-safe-area-top, 0px) + 8px) 16px
+  width: 100%;
+  height: 100dvh;
+  padding: calc(var(--app-safe-area-top, 0px) + 10px) 16px
     max(16px, var(--app-safe-area-bottom, 0px));
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--apple-bg, var(--app-shell-bg, #fff));
   pointer-events: auto;
-  background: var(--app-shell-bg, #fff);
+
   .search-toolbar {
     flex: 0 0 auto;
     min-height: 44px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
+
   .input,
   .input.focus {
     width: 100%;
     min-width: 0;
-    height: 44px;
+    height: 42px;
     flex: 1;
+    --n-border-radius: 12px;
+    --n-border: 1px solid transparent;
+    --n-border-focus: 1px solid color-mix(in srgb, var(--apple-blue) 45%, transparent);
     box-shadow: none;
   }
-  // Full-screen layer has room for the real body size; drive text + placeholder
-  // together so they match (see the --n-font-size note above).
+
   .input {
-    --n-font-size: var(--font-size-body);
+    --n-font-size: 15px;
+
+    :deep(.n-input-wrapper) {
+      padding-inline: 12px;
+    }
+
+    :deep(.n-input__input-el) {
+      height: 42px;
+    }
   }
-  .input :deep(.n-input__input-el) {
-    height: 44px;
-  }
-  .input :deep(.n-input-wrapper) {
-    padding-inline: 12px;
-  }
+
   .list {
     position: relative;
     inset: auto;
-    width: 100%;
     flex: 1;
+    width: 100%;
     min-height: 0;
-    background: transparent;
     border: 0;
     border-radius: 0;
+    background: transparent;
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+
     :deep(.n-card__content) {
       display: flex;
       flex-direction: column;
+      height: 100%;
       min-height: 0;
     }
+
     :deep(.n-scrollbar) {
       height: 100%;
       max-height: none;
     }
-    :deep(.hot-item),
-    :deep(.names) {
-      min-height: 44px;
-      box-sizing: border-box;
+
+    :deep(.n-scrollbar-content) {
+      padding: 0 2px 24px;
     }
+  }
+
+  .history-chip {
+    min-height: 32px;
+  }
+
+  .hot-item,
+  .suggest-all .names {
+    min-height: 44px;
+    box-sizing: border-box;
   }
 }
 </style>

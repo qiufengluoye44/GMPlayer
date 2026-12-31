@@ -57,33 +57,16 @@
                     : music.setPlayState(!music.getPlayState)
                 "
               >
-                <AnimatePresence mode="wait">
-                  <Motion
-                    v-if="music.getLoadingState"
-                    key="loading"
-                    :initial="playStateFadeHidden"
-                    :animate="playStateFadeShown"
-                    :exit="playStateFadeHidden"
-                    :transition="playStateFadeTransition"
-                    class="play-state-inner"
-                  >
-                    <n-spin :size="26" stroke="var(--apple-text, var(--main-color))" />
-                  </Motion>
-                  <Motion
-                    v-else
-                    :key="music.getPlayState ? 'pause' : 'play'"
-                    :initial="playStateFadeHidden"
-                    :animate="playStateFadeShown"
-                    :exit="playStateFadeHidden"
-                    :transition="playStateFadeTransition"
-                    class="play-state-inner"
-                  >
-                    <n-icon
-                      size="30"
-                      :component="music.getPlayState ? PauseRound : PlayArrowRound"
-                    />
-                  </Motion>
-                </AnimatePresence>
+                <n-spin
+                  v-if="music.getLoadingState"
+                  :size="26"
+                  stroke="var(--apple-text, var(--main-color))"
+                />
+                <n-icon
+                  v-else
+                  size="30"
+                  :component="music.getPlayState ? PauseRound : PlayArrowRound"
+                />
               </div>
               <n-icon
                 class="next"
@@ -119,7 +102,7 @@
                 </span>
               </div>
               <div class="name">
-                <div v-button class="song" data-mobile-player-title @click.stop="openSongDetail">
+                <div v-button class="song" data-mobile-player-title @click.stop="openSongAlbum">
                   <Transition name="automix-meta" mode="out-in">
                     <OverflowMarquee :key="music.getPlaySongData?.id" :speed="36">
                       {{ music.getPlaySongData ? music.getPlaySongData.name : $t("other.noSong") }}
@@ -250,7 +233,7 @@ import { vButton } from "@/utils/ui/buttonRole";
 import { isTouchOnly } from "@/utils/ui/touchOnly";
 import { getMusicDetail } from "@/api/song";
 import { resolveSongUrl } from "@/utils/AudioContext/resolveSongUrl";
-import { Motion, AnimatePresence, LayoutGroup } from "motion-v";
+import { LayoutGroup } from "motion-v";
 import { NIcon } from "naive-ui";
 import {
   PlayArrowRound,
@@ -395,12 +378,6 @@ const miniLyricLine = computed(() => {
   const end = lyric.lrc[index + 1]?.time ?? line.time + 5;
   return { key: `lrc-${index}`, text: line.content, start: line.time, end };
 });
-
-// Module constants, not template literals: motion-v restarts a <Motion>'s animation on every
-// update, and a fresh object each render updates it — 30 times a second with the play clock.
-const playStateFadeHidden = { opacity: 0, scale: 0.8 };
-const playStateFadeShown = { opacity: 1, scale: 1 };
-const playStateFadeTransition = { duration: 0.2 };
 
 const getMiniSharedFrames = () => {
   const artworkEl = document.querySelector("[data-mobile-player-artwork]");
@@ -644,7 +621,7 @@ const getPlaySongData = async (data, level = setting.songLevel, requestedGenerat
       const uri = String(data.local.uri);
       announceNativeTrack({ provider: "local", path: uri }, toTrackDisplay(data));
       console.log(`[Player] Creating sound instance for local file: ${uri}`);
-      createSound(uri, true, undefined, { songId: id });
+      createSound(uri, music.getPlayState, undefined, { songId: id });
       loadLocalLyric(data);
       return;
     }
@@ -662,7 +639,7 @@ const getPlaySongData = async (data, level = setting.songLevel, requestedGenerat
         return;
       }
       console.log(`[Player] Using preloaded audio for: ${id}`);
-      createSound("", true, preloadedSound, {
+      createSound("", music.getPlayState, preloadedSound, {
         songId: id,
       });
       // Preloaded sound is already loaded — 'load' event won't fire again,
@@ -691,7 +668,7 @@ const getPlaySongData = async (data, level = setting.songLevel, requestedGenerat
       failedAutoSkipSongIds.clear();
       failedAutoSkipQueueKey = "";
       console.log(`[Player] Creating sound instance with ${result.source} URL: ${result.url}`);
-      createSound(result.url, true, undefined, {
+      createSound(result.url, music.getPlayState, undefined, {
         songId: id,
       });
     } else {
@@ -821,18 +798,17 @@ onMounted(() => {
   // 挂载方法
   window.$getPlaySongData = getPlaySongData;
 
+  // A browser refresh keeps the restored queue and track metadata, but never
+  // resumes the transport or surfaces a stale load-failure toast.
+  music.setPlayState(false);
+  music.isLoadingSong = false;
+  music.loadingStage = "idle";
+
   // 随机模式的顺序装在队列里，所以在读索引的人（下面的恢复播放）之前先把队列
   // 摆正。老版本升级上来时才真的会动，之后都是空转。
   // Tauri 下排列归后端：要先采纳它手里已有的那份（下面的会话采纳），采纳不到才
   // 轮到我们请求重洗，否则会把它正在走的排列扔掉。
   if (!isTauri()) music.ensureShuffledInRandomMode();
-
-  const startRestoredPlayback = () => {
-    if (music.getPlaylists[0] && music.getPlaySongData) {
-      const generation = ++_songLoadGeneration;
-      getPlaySongData(music.getPlaySongData, setting.songLevel, generation);
-    }
-  };
 
   if (isTauri()) {
     // The Rust process — and playback — outlives the WebView on Android: the
@@ -859,20 +835,17 @@ onMounted(() => {
         songChange.cancel({ upcomingOnly: true });
         music.ensureShuffledInRandomMode();
         bootAdopting.value = false;
-        if (pendingBackendAttach || !music.nativeFmSession) {
-          if (!pendingBackendAttach && music.persistData.personalFmMode) {
-            music.setPersonalFmMode(true);
-          } else {
-            startRestoredPlayback();
-          }
+        // Attach only to playback that is already live in the native backend.
+        // An idle restored queue stays silent until the user presses play.
+        if (pendingBackendAttach) {
+          const generation = ++_songLoadGeneration;
+          void getPlaySongData(music.getPlaySongData, setting.songLevel, generation);
         }
         // `getPlaySongData` consumes the descriptor synchronously when the ids
         // match. Anything left over describes a track we are not loading, and
         // must not be applied to some later selection of the same song.
         pendingBackendAttach = null;
       });
-  } else {
-    startRestoredPlayback();
   }
 
   // Tauri: wire up tray control listeners + state broadcasting
@@ -1006,6 +979,15 @@ watch(
     if (val && (!Number.isFinite(currentSongId) || currentSongId === 0)) {
       music.setPlayState(false);
       return;
+    }
+
+    // Entering the page no longer loads or plays the restored track. The first
+    // explicit play (or skip) starts the lazy audio load here.
+    if (val && !player.value && !music.isLoadingSong && music.getPlaySongData) {
+      music.isLoadingSong = true;
+      const generation = ++_songLoadGeneration;
+      songChange.cancel({ upcomingOnly: true });
+      void getPlaySongData(music.getPlaySongData, setting.songLevel, generation);
     }
 
     if (val && player.value && SoundManager.getSongId(player.value) !== currentSongId) {
@@ -1211,10 +1193,11 @@ const fetchAndParseLyric = async (id, data) => {
  * (detail, comments, similar playlists) about an id that exists nowhere and land
  * on an empty page; there is no local equivalent to route to instead.
  */
-const openSongDetail = () => {
+const openSongAlbum = () => {
   const data = music.getPlaySongData;
-  if (!data || data.local?.uri) return;
-  router.push(`/song?id=${data.id}`);
+  const albumId = data?.album?.id;
+  if (!data || data.local?.uri || !albumId) return;
+  router.push(`/album?id=${albumId}`);
 };
 
 /**
@@ -1649,8 +1632,9 @@ const applyLocalTrackChange = async (change) => {
         cursor: pointer;
         padding: 4px;
         border-radius: var(--radius-pill);
-        transform: scale(1);
-        transition: all var(--duration-300) var(--ease-out);
+        transition:
+          color var(--duration-150) var(--ease-out),
+          background-color var(--duration-150) var(--ease-out);
 
         @media (hover: hover) {
           &:hover {
@@ -1660,7 +1644,7 @@ const applyLocalTrackChange = async (change) => {
         }
 
         &:active {
-          transform: scale(0.9);
+          transform: none;
         }
       }
 
@@ -1674,8 +1658,9 @@ const applyLocalTrackChange = async (change) => {
         color: var(--player-accent-color);
         margin: 0 12px;
         cursor: pointer;
-        transform: scale(1);
-        transition: all var(--duration-300) var(--ease-out);
+        transition:
+          color var(--duration-150) var(--ease-out),
+          background-color var(--duration-150) var(--ease-out);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1688,14 +1673,8 @@ const applyLocalTrackChange = async (change) => {
           position: absolute;
         }
 
-        @media (hover: hover) {
-          &:hover {
-            transform: scale(1.1);
-          }
-        }
-
         &:active {
-          transform: scale(1);
+          transform: none;
         }
       }
     }
@@ -1832,15 +1811,6 @@ const applyLocalTrackChange = async (change) => {
 
       .control {
         margin-left: auto;
-
-        .prev,
-        .next {
-          display: none;
-        }
-
-        .play-state {
-          margin: 0;
-        }
       }
     }
   }
@@ -1891,6 +1861,7 @@ const applyLocalTrackChange = async (change) => {
     width: auto;
     height: 100%;
     min-width: 0;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1899,11 +1870,14 @@ const applyLocalTrackChange = async (change) => {
   }
 
   .all .control .transport-buttons {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 34px;
     align-items: center;
-    justify-content: flex-start;
+    justify-items: center;
     height: 34px;
-    gap: 2px;
+    gap: 0;
+    flex: 0 0 auto;
 
     .pattern {
       display: flex;
@@ -1913,9 +1887,11 @@ const applyLocalTrackChange = async (change) => {
       height: 30px;
       margin: 0;
       padding: 0;
+      box-sizing: border-box;
       border-radius: 50%;
       color: var(--apple-secondary, var(--n-text-color-3));
       cursor: pointer;
+      transform: none !important;
       transition:
         color var(--duration-150) var(--ease-out),
         background-color var(--duration-150) var(--ease-out);
@@ -1938,16 +1914,18 @@ const applyLocalTrackChange = async (change) => {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 30px;
-      height: 30px;
-      padding: 4px;
+      width: 34px;
+      height: 34px;
+      padding: 3px;
+      box-sizing: border-box;
       border-radius: 50%;
       color: var(--apple-text, var(--n-text-color));
-      font-size: 24px !important;
+      font-size: 28px !important;
       cursor: pointer;
+      transform: none !important;
       transition:
-        background-color var(--duration-150) var(--ease-out),
-        transform var(--duration-150) var(--ease-out);
+        color var(--duration-150) var(--ease-out),
+        background-color var(--duration-150) var(--ease-out);
     }
 
     .next:hover,
@@ -1958,17 +1936,19 @@ const applyLocalTrackChange = async (change) => {
     .play-state {
       width: 34px;
       height: 34px;
-      margin: 0 2px;
+      margin: 0;
       padding: 0;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 50%;
       color: var(--apple-text, var(--n-text-color));
       cursor: pointer;
+      transform: none !important;
       transition:
-        background-color var(--duration-150) var(--ease-out),
-        transform var(--duration-150) var(--ease-out);
+        color var(--duration-150) var(--ease-out),
+        background-color var(--duration-150) var(--ease-out);
 
       :deep(.n-icon) {
         font-size: 28px !important;
@@ -1980,7 +1960,7 @@ const applyLocalTrackChange = async (change) => {
       }
 
       &:active {
-        transform: scale(0.95);
+        transform: none;
       }
     }
   }
@@ -1991,6 +1971,7 @@ const applyLocalTrackChange = async (change) => {
     display: flex;
     align-items: center;
     height: 100%;
+    flex: 1 1 0;
     min-width: 0;
     border-radius: 14px;
     isolation: isolate;
@@ -2260,6 +2241,7 @@ const applyLocalTrackChange = async (change) => {
   .all .menu {
     order: 3;
     height: 100%;
+    flex: 0 0 auto;
     min-height: 0;
     max-height: 100%;
     gap: 4px;
@@ -2413,7 +2395,7 @@ const applyLocalTrackChange = async (change) => {
 
     .all .now-playing {
       order: 1;
-      flex: 1 1 auto;
+      flex: 1 1 0;
       height: auto;
       min-width: 0;
     }
@@ -2427,11 +2409,13 @@ const applyLocalTrackChange = async (change) => {
       flex-direction: row;
       height: auto;
       margin-left: auto;
+      flex: 0 0 auto;
     }
 
     .all .control .transport-buttons {
       height: auto;
-      gap: 4px;
+      grid-auto-columns: 34px;
+      gap: 0;
 
       .pattern {
         display: none !important;
@@ -2440,15 +2424,16 @@ const applyLocalTrackChange = async (change) => {
 
     .all .control .transport-buttons .prev,
     .all .control .transport-buttons .next {
-      display: flex;
+      display: flex !important;
     }
 
     .all .control .transport-buttons .play-state {
-      margin: 0 4px;
+      margin: 0;
     }
 
     .all .menu {
       order: 3;
+      flex: 0 0 auto;
       height: auto;
       padding-right: 0;
       overflow: visible;
@@ -2458,13 +2443,6 @@ const applyLocalTrackChange = async (change) => {
       .add-playlist {
         display: none !important;
       }
-    }
-  }
-
-  @media (max-width: 620px) {
-    .all .control .transport-buttons .prev,
-    .all .control .transport-buttons .next {
-      display: none;
     }
   }
 }

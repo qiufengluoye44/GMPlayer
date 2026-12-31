@@ -46,9 +46,11 @@ textarea,
 /* Shared interface tokens. Appearance colors are supplied by Provider/interfaceTheme.ts. */
 :root {
   --font-family-ui:
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei",
-    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-family-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+    "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "PingFang TC", "PingFang HK", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-family-mono:
+    "SF Mono", "SFMono-Regular", ui-monospace, "Cascadia Code", Consolas, monospace;
   --font-size-caption: 0.75rem;
   --font-size-footnote: 0.8125rem;
   --font-size-body: 0.875rem;
@@ -208,6 +210,7 @@ html[data-theme="light"] {
   --apple-tertiary: #86868b;
   --apple-blue: #0071e3;
   --apple-blue-hover: #0077ed;
+  --apple-danger: #d70015;
   --apple-player-bg: rgba(250, 250, 252, 0.88);
   --apple-player-border: rgba(0, 0, 0, 0.08);
   --apple-player-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
@@ -226,6 +229,7 @@ html[data-theme="dark"] {
   --apple-tertiary: #8e8e93;
   --apple-blue: #0a84ff;
   --apple-blue-hover: #409cff;
+  --apple-danger: #ff453a;
   --apple-player-bg: rgba(44, 44, 46, 0.88);
   --apple-player-border: rgba(255, 255, 255, 0.12);
   --apple-player-shadow: 0 12px 40px rgba(0, 0, 0, 0.42);

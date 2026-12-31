@@ -25,23 +25,23 @@ import "@/style/global.scss";
 import "@/style/animate.scss";
 import "@/style/apple-music.scss";
 
-if ("serviceWorker" in navigator) {
-  let pwaMessage: { destroy: () => void } | null = null;
+// Local previews can surface a service-worker takeover notice for verification.
+// Production deployments update silently; a refresh notice there is noise (and
+// on a first install it is not even an update).
+const isLocalPreviewHost =
+  typeof window !== "undefined" &&
+  (["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname) ||
+    window.location.protocol === "file:");
+if (isLocalPreviewHost && "serviceWorker" in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let notified = false;
 
-  // 检测到更新提醒
-  navigator.serviceWorker.addEventListener("onupdatefound", () => {
-    console.info("发现站点更新，正在下载新版本");
-    pwaMessage = $message.loading("发现站点更新，正在下载新版本", {
-      closable: true,
-      duration: 0,
-    });
-  });
-
-  // 更新完成提醒
+  // One notice per page load, only when an existing worker was replaced.
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || notified) return;
+    notified = true;
     console.info("站点已更新，刷新后生效");
-    if (pwaMessage) pwaMessage?.destroy();
-    $message.info("站点已更新，刷新后生效", {
+    window.$message?.info("站点已更新，刷新后生效", {
       closable: true,
       duration: 0,
     });
@@ -145,6 +145,15 @@ async function bootstrap() {
   installExternalLinkInterceptor();
 
   app.mount("#app");
+
+  // SF Pro is a separate async chunk: first paint uses the system fallback and
+  // the webfonts arrive once the main thread is idle (CJK still uses PingFang).
+  const loadAppleFonts = () => void import("@/style/loadAppleFonts");
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(loadAppleFonts, { timeout: 1200 });
+  } else {
+    window.setTimeout(loadAppleFonts, 200);
+  }
 
   if (isTauri()) {
     // AppHandle::exit gives the page no pagehide; Rust asks for this instead.

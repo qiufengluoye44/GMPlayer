@@ -1,4 +1,5 @@
 import { reactive, ref, shallowRef, onMounted, onUnmounted } from "vue";
+import { APPLE_FONT_STACK } from "@/utils/ui/appleFontStack";
 import {
   PLAYER_COMMUNICATION_EVENTS,
   type PlayerFullStatePayload,
@@ -41,8 +42,8 @@ const defaultSettings: PlayerSettingsPayload = {
   lyricTimeOffset: 0,
   lyricsFontSize: 3.6,
   desktopLyricsFontSizeOffset: 0,
-  lyricFont: "HarmonyOS Sans SC",
-  lyricFontWeight: "normal",
+  lyricFont: APPLE_FONT_STACK,
+  lyricFontWeight: "600",
   lyricLetterSpacing: "normal",
   lyricLineHeight: 1.8,
   lyricsBlur: true,

@@ -445,12 +445,7 @@ function preventRefresh(event: KeyboardEvent) {
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--popup-border);
   color: var(--text-primary);
-  font-family:
-    "HarmonyOS_Regular",
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-family-ui);
   display: flex;
   flex-direction: column;
   padding: 8px 0;

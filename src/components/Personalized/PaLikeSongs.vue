@@ -112,7 +112,6 @@ onMounted(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform var(--duration-400) var(--ease-out);
   }
 
   &::after {
@@ -172,19 +171,14 @@ onMounted(() => {
   background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
   transition:
     color var(--duration-200) var(--ease-out),
-    transform var(--duration-200) var(--ease-out);
+    background-color var(--duration-200) var(--ease-out);
 }
 
 .liked-card:focus-visible {
   background: color-mix(in srgb, var(--n-text-color) 8%, transparent);
 
-  .liked-card__artwork img {
-    transform: scale(1.04);
-  }
-
   .liked-card__arrow {
     color: var(--n-text-color);
-    transform: translateX(2px);
   }
 }
 
@@ -192,13 +186,8 @@ onMounted(() => {
   .liked-card:hover {
     background: color-mix(in srgb, var(--n-text-color) 8%, transparent);
 
-    .liked-card__artwork img {
-      transform: scale(1.04);
-    }
-
     .liked-card__arrow {
       color: var(--n-text-color);
-      transform: translateX(2px);
     }
   }
 }

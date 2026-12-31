@@ -27,6 +27,15 @@
                 :src="item.coverImgUrl.replace(/^http:/, 'https:') + '?param=300y300'"
                 fallback-src="/images/pic/default.png"
               />
+              <button
+                type="button"
+                class="official-play"
+                :aria-label="$t('general.name.play')"
+                @click.stop="playOfficial(item, $event)"
+                @keydown.enter.stop
+              >
+                <n-icon :component="PlayArrowRound" size="37" />
+              </button>
               <n-text class="update" v-html="item.updateFrequency" />
             </div>
             <div class="data">
@@ -49,19 +58,26 @@
 
 <script setup lang="ts">
 import { getToplist } from "@/api/album";
+import { PlayArrowRound } from "@vicons/material";
 import { useLayerNavigation } from "@/utils/navigation";
 import { formatNumber } from "@/utils/timeTools";
 import { useI18n } from "vue-i18n";
 import CoverLists from "@/components/DataList/CoverLists.vue";
+import { usePlayCollection } from "@/composables/usePlayCollection";
 
 const { t } = useI18n();
 const navigation = useLayerNavigation();
+const { playPlaylistById } = usePlayCollection();
 const openPlaylist = (id: number, origin: Event) =>
   navigation.openPage(`/playlist?id=${id}&page=1`, {
     origin,
     kind: "card",
     identity: `playlist:${id}`,
   });
+const playOfficial = (item: any, event: Event) => {
+  event.stopPropagation();
+  void playPlaylistById(item.id);
+};
 
 // 排行榜数据
 const toplistData = reactive({

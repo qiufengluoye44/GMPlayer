@@ -1,34 +1,18 @@
 <template>
   <div class="big-player-background">
-    <div :class="['overlay', backgroundImageShow]">
-      <template v-if="backgroundImageShow === 'blur'">
-        <BlurBackgroundRender
-          v-if="hasPlayData"
-          :fps="fps || 30"
-          :playing="backgroundPlaying"
-          :album="coverImageUrl"
-          :blurLevel="blurAmount || 30"
-          :saturation="contrastAmount || 1.2"
-          :renderScale="renderScale || 0.5"
-          class="blur-webgl"
-        />
-      </template>
-    </div>
-
-    <template v-if="backgroundImageShow === 'eplor'">
-      <BackgroundRender
-        ref="backgroundRender"
-        :fps="fps"
-        :playing="backgroundPlaying"
-        :flowSpeed="flowSpeed"
-        :album="albumImageUrl === 'none' ? coverImageUrl : albumImageUrl"
-        :renderScale="renderScale"
-        :staticMode="staticMode"
-        class="overlay"
-      />
-    </template>
-
-    <div v-if="!isEplorOrBlurMode" :class="grayClasses" :style="grayStyles" />
+    <!-- Playback background is locked to the cover-scroll (eplor) style. No
+         solid/blur layers are rendered, so an old persisted value can never
+         leave a stale overlay on top of the canvas. -->
+    <BackgroundRender
+      ref="backgroundRender"
+      :fps="fps"
+      :playing="backgroundPlaying"
+      :flowSpeed="flowSpeed"
+      :album="albumImageUrl === 'none' ? coverImageUrl : albumImageUrl"
+      :renderScale="renderScale"
+      :staticMode="staticMode"
+      class="overlay"
+    />
   </div>
 </template>
 
@@ -36,18 +20,10 @@
 import { computed, onMounted, onUnmounted, useTemplateRef } from "vue";
 import { settingStore } from "@/store";
 import { subscribeLowFreqVolume } from "@/utils/AudioContext/analysis/lowFreqVolume";
-import BlurBackgroundRender from "../BlurBackgroundRender.vue";
 import BackgroundRender from "@/libs/apple-music-like/BackgroundRender.vue";
 
 const props = defineProps<{
-  songPicGradient: string;
-  backgroundImageShow: string;
-  hasPlayData: boolean;
-  isPlaying: boolean;
-  actualPlaying: boolean;
   fps: number;
-  blurAmount: number;
-  contrastAmount: number;
   renderScale: number;
   coverImageUrl: string;
   albumImageUrl: string;
@@ -118,24 +94,7 @@ onUnmounted(() => {
   unsubscribeLowFreq = null;
 });
 
-const isEplorOrBlurMode = computed(
-  () => props.backgroundImageShow === "eplor" || props.backgroundImageShow === "blur",
-);
 const backgroundPlaying = computed(() => !props.staticMode);
-
-const grayClasses = computed(() => {
-  const classes: string[] = ["gray"];
-  if (props.backgroundImageShow) classes.push(props.backgroundImageShow);
-  return classes;
-});
-
-const grayStyles = computed(() => ({
-  backgroundColor: "#00000030",
-  WebkitBackdropFilter: "blur(80px)",
-  backdropFilter: "blur(80px)",
-  transition:
-    "backdrop-filter var(--duration-500) var(--ease-out), background-color var(--duration-500) var(--ease-out)",
-}));
 </script>
 
 <style lang="scss" scoped>
@@ -158,43 +117,5 @@ const grayStyles = computed(() => ({
   height: 100%;
   overflow: hidden;
   z-index: 0;
-
-  &.solid {
-    background: var(--cover-bg);
-    transition: background 0.8s ease;
-  }
-
-  &.blur {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    .blur-webgl {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      top: 0;
-      left: 0;
-      overflow: hidden;
-    }
-  }
-}
-
-.gray {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity var(--duration-300) cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 </style>

@@ -130,6 +130,14 @@ async function bootstrap() {
   setNcmCookieSource(() => useUserDataStore(pinia).cookie ?? "");
 
   app.mount("#app");
+
+  // Same idle-loaded SF Pro chunk as the main window (PingFang falls through).
+  const loadAppleFonts = () => void import("@/style/loadAppleFonts");
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(loadAppleFonts, { timeout: 1200 });
+  } else {
+    window.setTimeout(loadAppleFonts, 200);
+  }
 }
 
 bootstrap().catch((err) => {

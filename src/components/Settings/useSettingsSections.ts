@@ -16,6 +16,7 @@ import { settingStore, userStore } from "@/store";
 import { isTauri, isMobileDevice } from "@/utils/tauri";
 import { isWindowsTauri } from "@/utils/tauri/core/runtime";
 import { windowManager } from "@/utils/tauri/window/manager";
+import { APPLE_FONT_STACK } from "@/utils/ui/appleFontStack";
 import type { SettingsSection } from "./types";
 
 declare const $message: any;
@@ -236,11 +237,10 @@ export function useSettingsSections() {
           label: "setting.backgroundImageShow",
           tip: `setting.backgroundImageShowTip_${setting.backgroundImageShow}`,
           control: "select",
-          options: [
-            { label: "setting.solid", value: "solid" },
-            { label: "setting.blur", value: "blur" },
-            { label: "setting.eplor", value: "eplor" },
-          ],
+          // Locked to the cover-scroll (eplor) background; the store migration
+          // also rewrites any old solid/blur value.
+          options: [{ label: "setting.eplor", value: "eplor" }],
+          disabled: () => true,
         },
         {
           key: "openEploryConfig",
@@ -249,14 +249,6 @@ export function useSettingsSections() {
           control: "button",
           buttonText: "setting.configure",
           show: () => setting.backgroundImageShow === "eplor",
-        },
-        {
-          key: "openBlurConfig",
-          label: "setting.blurBackgroundConfig",
-          tip: "setting.blurBackgroundConfigTip",
-          control: "button",
-          buttonText: "setting.configure",
-          show: () => setting.backgroundImageShow === "blur",
         },
         {
           key: "immersivePlayer",
@@ -397,6 +389,7 @@ export function useSettingsSections() {
           label: "setting.lyricFont",
           control: "select",
           options: [
+            { label: "苹方 / San Francisco", value: APPLE_FONT_STACK },
             { label: "HarmonyOS Sans SC", value: "HarmonyOS Sans SC" },
             { label: "PingFang SC", value: "PingFang SC" },
             { label: "Microsoft YaHei", value: "Microsoft YaHei" },
@@ -411,6 +404,7 @@ export function useSettingsSections() {
           options: [
             { label: "setting.fontWeightNormal", value: "normal" },
             { label: "setting.fontWeightMedium", value: "500" },
+            { label: "setting.fontWeightSemibold", value: "600" },
             { label: "setting.fontWeightBold", value: "bold" },
           ],
         },

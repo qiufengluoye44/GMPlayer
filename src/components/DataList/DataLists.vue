@@ -33,23 +33,24 @@
             :class="getSongClass(row.item, row.index)"
             :content-style="songCardContentStyle"
             hoverable
-            @dblclick="setting.listClickMode === 'dblclick' ? playSong(listData, row.item) : null"
-            @click="checkCanClick(listData, row.item)"
+            @dblclick="handleRowDoubleClick(listData, row.item)"
+            @click="handleRowClick(listData, row.item, $event)"
             @contextmenu="openRightMenu($event, row.item)"
           >
-            <n-avatar
-              v-if="row.item.album?.picUrl"
-              lazy
-              class="pic"
-              :src="coverUrl(row.item.album.picUrl, 60)"
-              fallback-src="/images/pic/default.png"
-            />
-            <div class="num" v-else-if="row.item?.num">
-              <n-text :depth="2">{{ row.item?.num }}</n-text>
+            <div class="num song-lead">
+              <span class="lead-num">{{ songOrdinal(row.item, row.index) }}</span>
+              <button
+                type="button"
+                class="lead-play"
+                :aria-label="$t('general.name.play')"
+                @click.stop="playSong(listData, row.item)"
+              >
+                <n-icon :component="PlayArrowRound" size="20" />
+              </button>
             </div>
             <div class="name">
               <div class="title">
-                <n-text class="text-hidden" depth="2" @click.stop="jumpSong(row.item)">
+                <n-text class="text-hidden" depth="2">
                   {{ row.item?.name }}
                 </n-text>
                 <n-tag
@@ -135,23 +136,24 @@
             :class="getSongClass(row.item, row.index)"
             :content-style="songCardContentStyle"
             hoverable
-            @dblclick="setting.listClickMode === 'dblclick' ? playSong(listData, row.item) : null"
-            @click="checkCanClick(listData, row.item)"
+            @dblclick="handleRowDoubleClick(listData, row.item)"
+            @click="handleRowClick(listData, row.item, $event)"
             @contextmenu="openRightMenu($event, row.item)"
           >
-            <n-avatar
-              v-if="row.item.album?.picUrl"
-              lazy
-              class="pic"
-              :src="coverUrl(row.item.album.picUrl, 60)"
-              fallback-src="/images/pic/default.png"
-            />
-            <div class="num" v-else-if="row.item?.num">
-              <n-text :depth="2">{{ row.item?.num }}</n-text>
+            <div class="num song-lead">
+              <span class="lead-num">{{ songOrdinal(row.item, row.index) }}</span>
+              <button
+                type="button"
+                class="lead-play"
+                :aria-label="$t('general.name.play')"
+                @click.stop="playSong(listData, row.item)"
+              >
+                <n-icon :component="PlayArrowRound" size="20" />
+              </button>
             </div>
             <div class="name">
               <div class="title">
-                <n-text class="text-hidden" depth="2" @click.stop="jumpSong(row.item)">
+                <n-text class="text-hidden" depth="2">
                   {{ row.item?.name }}
                 </n-text>
                 <n-tag
@@ -514,10 +516,10 @@ import {
 } from "@icon-park/vue-next";
 import { localLibraryStore, musicStore, settingStore, userStore } from "@/store";
 import { localPlaylistAddTracks } from "@/utils/library/localLibrary";
-import { coverUrl } from "@/utils/ncm/coverUrl";
 import { useRouter } from "vue-router";
 import { setCloudDel } from "@/api/user";
 import { NIcon, NVirtualList, useThemeVars } from "naive-ui";
+import { PlayArrowRound } from "@vicons/material";
 import { stopActiveSound } from "@/utils/AudioContext";
 import { useI18n } from "vue-i18n";
 import AllArtists from "./AllArtists.vue";
@@ -1021,7 +1023,10 @@ onActivated(() => {
   if (usePageWindow.value) nextTick(attachScrollRoot);
 });
 onDeactivated(detachScrollRoot);
-onUnmounted(detachScrollRoot);
+onUnmounted(() => {
+  detachScrollRoot();
+  clearPendingTitleClick();
+});
 
 const virtualListItems = computed(() =>
   props.listData.map((item, index) => ({
@@ -1713,11 +1718,42 @@ const playSong = async (data, song) => {
   music.addSongToPlaylists(song);
 };
 
-// 检查是否可执行双击
-const checkCanClick = (listData, item) => {
-  if (window.innerWidth <= 768 || setting.listClickMode === "click") {
-    playSong(listData, item);
+const isCompactList = () => window.innerWidth <= 768;
+const songOrdinal = (item, index) => item?.num ?? index + 1;
+
+let pendingTitleClick = null;
+const clearPendingTitleClick = () => {
+  if (pendingTitleClick !== null) {
+    window.clearTimeout(pendingTitleClick);
+    pendingTitleClick = null;
   }
+};
+
+// Mobile plays on the first tap. Desktop keeps double-click playback; the
+// hover play button and the title link remain explicit single-click actions.
+const handleRowClick = (data, item, event) => {
+  if (isCompactList()) {
+    clearPendingTitleClick();
+    void playSong(data, item);
+    return;
+  }
+  if (setting.listClickMode === "click") {
+    void playSong(data, item);
+    return;
+  }
+  const target = event.target;
+  if (!(target instanceof Element) || !target.closest(".name .title")) return;
+  clearPendingTitleClick();
+  pendingTitleClick = window.setTimeout(() => {
+    pendingTitleClick = null;
+    jumpSong(item);
+  }, 280);
+};
+
+const handleRowDoubleClick = (data, item) => {
+  clearPendingTitleClick();
+  if (isCompactList()) return;
+  if (setting.listClickMode === "dblclick") void playSong(data, item);
 };
 
 /**
@@ -1917,6 +1953,79 @@ const jumpLink = (id, type) => {
       justify-content: center;
       font-size: 16px;
       font-weight: bold;
+    }
+    .num.song-lead {
+      position: relative;
+      padding: 0;
+      background: transparent;
+      cursor: default;
+    }
+    .lead-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--apple-secondary, var(--n-text-color-3));
+      font-size: 0.8125rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: opacity var(--duration-150) var(--ease-out);
+    }
+    &.play .lead-num {
+      color: var(--apple-blue, var(--main-color));
+    }
+    .lead-play {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      margin: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--apple-text, var(--n-text-color));
+      opacity: 0;
+      pointer-events: none;
+      cursor: pointer;
+      transition:
+        opacity var(--duration-150) var(--ease-out),
+        background-color var(--duration-150) var(--ease-out);
+
+      .n-icon {
+        color: inherit;
+      }
+
+      &:active {
+        transform: none;
+      }
+    }
+    @media (hover: hover) {
+      &:hover .lead-num,
+      &:focus-within .lead-num {
+        opacity: 0;
+      }
+
+      &:hover .lead-play,
+      &:focus-within .lead-play {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .lead-play:hover {
+        background: var(--apple-hover, var(--n-border-color));
+      }
+    }
+    @media (max-width: 768px), (hover: none) {
+      .num.song-lead .lead-play {
+        display: none !important;
+      }
+
+      .num.song-lead .lead-num {
+        opacity: 1 !important;
+      }
     }
     .name {
       flex: var(--song-name-flex, 1);

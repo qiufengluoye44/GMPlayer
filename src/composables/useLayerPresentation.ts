@@ -118,6 +118,7 @@ export function useLayerPresentation() {
       // should take focus without drawing a ring on its first control.
       const target =
         surface.querySelector<HTMLElement>("[autofocus]") ??
+        (surface.hasAttribute("autofocus") ? surface : null) ??
         surface.querySelector<HTMLInputElement>("input") ??
         focusable(surface)[0] ??
         surface;

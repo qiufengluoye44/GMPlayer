@@ -111,7 +111,6 @@ class NeteaseLyricProvider implements LyricProvider {
 // TTML mirror URLs for fetching high-quality word-by-word lyrics from the AMLL TTML DB
 const TTML_MIRROR_URLS = [
   "https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/{id}.ttml",
-  "https://amlldb.bikonoo.com/ncm-lyrics/{id}.ttml",
   "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main/ncm-lyrics/{id}.ttml",
   "https://amll.mirror.dimeta.top/api/db/ncm-lyrics/{id}.ttml",
 ];
@@ -144,14 +143,18 @@ class TTMLRepoProvider implements LyricProvider {
           }
         } else if (response.status !== 404) {
           sawFailure = true;
+          console.warn(
+            `[TTMLRepoProvider] Mirror returned ${response.status} for id ${id}: ${url}`,
+          );
         }
-        console.log(`[TTMLRepoProvider] Mirror returned ${response.status} for id ${id}: ${url}`);
+        // A 404 is an expected miss while walking the mirrors; browsers still log the
+        // network request, so do not add a second console line for every mirror.
       } catch (error: any) {
         sawFailure = true;
         if (error.name === "AbortError") {
-          console.log(`[TTMLRepoProvider] Timeout fetching id ${id} from ${url}`);
+          console.warn(`[TTMLRepoProvider] Timeout fetching id ${id} from ${url}`);
         } else {
-          console.log(`[TTMLRepoProvider] Error fetching id ${id} from ${url}:`, error.message);
+          console.warn(`[TTMLRepoProvider] Error fetching id ${id} from ${url}:`, error.message);
         }
       }
     }
@@ -177,7 +180,7 @@ class TTMLRepoProvider implements LyricProvider {
       const ttmlContent = await this.loadTTML(id);
 
       if (!ttmlContent) {
-        console.log(`[TTMLRepoProvider] No TTML found for id ${id} in any mirror`);
+        console.debug(`[TTMLRepoProvider] No TTML found for id ${id} in any mirror`);
         return null;
       }
 

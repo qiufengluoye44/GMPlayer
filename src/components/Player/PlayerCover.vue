@@ -501,7 +501,11 @@ onUnmounted(() => {
   }
 
   .pic {
-    position: relative;
+    // Out of flow: the artwork swap removes/re-adds this node, and an in-flow
+    // child made the aspect-ratio square grow ~6px while present, bobbing the
+    // controls below it by 3px. The stage's own aspect box is the only size.
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     border-radius: var(--radius-panel);
@@ -571,6 +575,12 @@ onUnmounted(() => {
           opacity: 1;
           .artist-name {
             cursor: pointer;
+            &:focus-visible {
+              outline: none !important;
+              text-decoration: underline;
+              text-decoration-thickness: 2px;
+              text-underline-offset: 3px;
+            }
             @media (hover: hover) {
               &:hover {
                 opacity: 1;
@@ -617,6 +627,9 @@ onUnmounted(() => {
         justify-content: space-between;
         align-items: center;
         gap: 8px;
+        // Playback resolving temporarily has no quality/bitrate to show; keep the
+        // badge row's height reserved so the transport below does not bob ±2px.
+        min-height: 22px;
         color: var(--main-cover-mix-color, rgb(239, 239, 239));
         .time-text {
           font-size: 0.75rem;

@@ -340,7 +340,6 @@ onMounted(() => {
           :deep(.coverImg img) {
             box-shadow: 0 4px 16px 0 #00000040;
             filter: brightness(0.8);
-            transform: scale(1.05);
           }
           .shadow {
             opacity: 1;

@@ -561,6 +561,12 @@ const routerJump = (url, query) => {
           opacity: 1;
           .artist-name {
             cursor: pointer;
+            &:focus-visible {
+              outline: none !important;
+              text-decoration: underline;
+              text-decoration-thickness: 2px;
+              text-underline-offset: 3px;
+            }
             @media (hover: hover) {
               &:hover {
                 opacity: 1;

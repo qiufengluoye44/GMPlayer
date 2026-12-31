@@ -121,15 +121,14 @@ import { Headset, LinkTwo, Like, Unlike, Editor, DeleteFour } from "@icon-park/v
 import { PlayArrowRound } from "@vicons/material";
 import { useI18n } from "vue-i18n";
 import { delPlayList, likePlaylist } from "@/api/playlist";
-import { getAlbum, likeAlbum } from "@/api/album";
+import { likeAlbum } from "@/api/album";
 import { musicStore, userStore, settingStore } from "@/store";
 import { useRouter } from "vue-router";
 import AllArtists from "./AllArtists.vue";
 import PlaylistUpdate from "@/components/DataModal/PlaylistUpdate.vue";
 import getCoverUrl from "@/utils/ncm/getCoverUrl";
-import { transformSongData } from "@/utils/ncm/transformSongData";
 import { useLayerNavigation } from "@/utils/navigation";
-import { usePlayAllSong } from "@/composables/usePlayAllSong";
+import { usePlayCollection } from "@/composables/usePlayCollection";
 import { vButton } from "@/utils/ui/buttonRole";
 
 // 悬停时的模糊光晕只是装饰层，用裸 <img> 而不是第二个 n-image：
@@ -144,8 +143,7 @@ const navigation = useLayerNavigation();
 const music = musicStore();
 const user = userStore();
 const setting = settingStore();
-const { playAllSong } = usePlayAllSong();
-const playingAlbumId = ref(null);
+const { playAlbumById, playPlaylistById } = usePlayCollection();
 const props = defineProps({
   // 列表数据
   listData: {
@@ -332,38 +330,13 @@ const toLink = (id, origin) => {
   }
 };
 
-// 专辑卡片上的播放按钮：直接取专辑曲目并开始播放，不跳详情。
-// 其它类型暂时保持原行为（点击冒泡到卡片，进入详情）。
+// Cover play buttons start the collection in place; the card itself still opens
+// the detail page on click.
 const onPlayIconClick = (item, event) => {
-  if (props.listType !== "album") return;
+  if (!["album", "playlist", "topList"].includes(props.listType)) return;
   event.stopPropagation();
-  void playAlbum(item);
-};
-
-const playAlbum = async (item) => {
-  if (playingAlbumId.value !== null) return;
-  playingAlbumId.value = item.id;
-  try {
-    const res = await getAlbum(item.id, { hiddenBar: true });
-    if (!res?.songs?.length) {
-      $message.error(t("general.message.acquisitionFailed"));
-      return;
-    }
-    const albumCover = res.album?.picUrl;
-    const songs = transformSongData(res.songs, {
-      sourceId: item.id,
-      albumTransform: (v) => {
-        if (albumCover) v.al.picUrl = albumCover;
-        return v.al;
-      },
-    });
-    playAllSong(songs);
-  } catch (err) {
-    console.error("[coverlists] play album failed", err);
-    $message.error(t("general.message.acquisitionFailed"));
-  } finally {
-    playingAlbumId.value = null;
-  }
+  if (props.listType === "album") void playAlbumById(item.id);
+  else void playPlaylistById(item.id);
 };
 
 // 删除歌单

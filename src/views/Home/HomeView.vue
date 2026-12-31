@@ -129,6 +129,17 @@
                   decoding="async"
                   @error="useFallbackCover"
                 />
+                <button
+                  v-if="item.type === 'album' || item.type === 'playlist'"
+                  type="button"
+                  class="feed-play"
+                  :aria-label="$t('general.name.play')"
+                  @click.stop="playStreamItem(item)"
+                  @keydown.enter.stop
+                  @keydown.space.stop.prevent
+                >
+                  <n-icon :component="PlayArrowRound" size="37" />
+                </button>
               </div>
               <div class="feed-copy">
                 <h3 data-navigation-title>{{ item.name }}</h3>
@@ -160,6 +171,7 @@ import { asRawEntry } from "@/utils/rawEntry";
 import { formatNumber, getSongTime } from "@/utils/timeTools";
 import { useLayerNavigation } from "@/utils/navigation";
 import { prefersReducedMotion } from "@/utils/ui/reducedMotion";
+import { usePlayCollection } from "@/composables/usePlayCollection";
 
 type StreamItemType = "playlist" | "album" | "artist";
 
@@ -184,6 +196,7 @@ const albumsData = ref<StreamItem[]>([]);
 const artistsData = ref<StreamItem[]>([]);
 const newSongsData = ref<SongData[]>([]);
 const isLoading = ref(true);
+const { playAlbumById, playPlaylistById } = usePlayCollection();
 
 const greetingText = computed(() => {
   const hour = new Date().getHours();
@@ -317,6 +330,11 @@ const openStreamItem = (item: StreamItem, origin: Event) => {
       identity: `${item.type}:${item.id}`,
     },
   );
+};
+
+const playStreamItem = (item: StreamItem) => {
+  if (item.type === "album") void playAlbumById(item.id);
+  else if (item.type === "playlist") void playPlaylistById(item.id);
 };
 
 onMounted(() => {
@@ -528,7 +546,6 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform var(--duration-300) var(--ease-out);
   }
 
   &.artist .feed-artwork {
@@ -559,11 +576,6 @@ onBeforeUnmount(() => {
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-  }
-
-  &:hover img,
-  &:focus-visible img {
-    transform: scale(1.025);
   }
 
   &:focus-visible .feed-artwork {
@@ -766,12 +778,6 @@ onBeforeUnmount(() => {
       width: 42px;
       height: 42px;
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .media-card img {
-    transition: none;
   }
 }
 </style>

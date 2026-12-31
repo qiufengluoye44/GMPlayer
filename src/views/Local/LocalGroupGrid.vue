@@ -26,6 +26,16 @@
               decoding="async"
             />
             <n-icon v-else :size="34" :component="fallbackIcon" />
+            <button
+              v-if="group.trackCount"
+              type="button"
+              class="group-play"
+              :aria-label="$t('general.name.play')"
+              @click.stop="playGroup(group, $event)"
+              @keydown.enter.stop
+            >
+              <n-icon :component="PlayArrowRound" size="37" />
+            </button>
           </div>
           <n-text class="name" data-navigation-title>{{
             group.name || $t("local.unknown")
@@ -41,11 +51,14 @@
 
 <script setup lang="ts">
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { PlayArrowRound } from "@vicons/material";
 import { useLayerNavigation } from "@/utils/navigation";
 import { useI18n } from "vue-i18n";
 import type { Component } from "vue";
 import type { LocalGroup } from "@/utils/library/localLibrary";
-import { refToQuery, type PlaylistRef } from "@/utils/library/playlistSource";
+import { queryForRef, refToQuery, type PlaylistRef } from "@/utils/library/playlistSource";
+import { useLocalLibraryStore } from "@/store";
+import { usePlayAllSong } from "@/composables/usePlayAllSong";
 
 /**
  * The grid behind the albums / artists / folders tabs.
@@ -65,6 +78,9 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const navigation = useLayerNavigation();
+const local = useLocalLibraryStore();
+const { playAllSong } = usePlayAllSong();
+const playingGroupId = ref<string | null>(null);
 
 const assetUrl = (path: string): string => convertFileSrc(path);
 
@@ -101,6 +117,36 @@ const open = (group: LocalGroup, origin: Event) => {
       identity: `${props.kind}:${group.id}`,
     },
   );
+};
+
+const playGroup = async (group: LocalGroup, event: Event) => {
+  event.stopPropagation();
+  if (playingGroupId.value !== null) return;
+  const query = queryForRef(refFor(group));
+  if (!query) return;
+  playingGroupId.value = group.id;
+  try {
+    const songs = [];
+    let offset = 0;
+    let total = Infinity;
+    while (offset < total) {
+      const page = await local.page({ ...query, offset, limit: 500 });
+      total = page.total;
+      if (!page.songs.length) break;
+      songs.push(...page.songs);
+      offset += page.songs.length;
+    }
+    if (!songs.length) {
+      $message.error(t("general.message.acquisitionFailed"));
+      return;
+    }
+    playAllSong(songs);
+  } catch (err) {
+    console.error("[local-group-grid] play collection failed", err);
+    $message.error(t("general.message.acquisitionFailed"));
+  } finally {
+    playingGroupId.value = null;
+  }
 };
 </script>
 
@@ -142,11 +188,6 @@ const open = (group: LocalGroup, origin: Event) => {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-    @media (hover: hover) {
-      &:hover .cover {
-        transform: scale(1.02);
-      }
     }
     &:active .cover {
       transform: scale(0.98);

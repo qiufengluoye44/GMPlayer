@@ -13,6 +13,47 @@
     <meta name="keywords" content="%VITE_SITE_KEYWORDS%" />
     <meta name="description" content="%VITE_SITE_DES%" />
     <meta name="theme-color" content="#ffffff" />
+    <!--
+      First-paint theme: set before any stylesheet or module runs so a dark
+      system never shows a white canvas while the app boots. Mirrors Provider's
+      applyTheme (same colours / CSS vars); Provider later keeps it in sync.
+    -->
+    <script>
+      (function () {
+        try {
+          var mode = "system";
+          var raw = localStorage.getItem("settingData");
+          if (raw) {
+            var data = JSON.parse(raw);
+            var state = data && data.settingData ? data.settingData : data;
+            if (
+              state &&
+              (state.themeMode === "system" ||
+                state.themeMode === "light" ||
+                state.themeMode === "dark")
+            ) {
+              mode = state.themeMode;
+            } else if (state && state.themeAuto === false && state.theme) {
+              mode = state.theme;
+            }
+          }
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var dark = mode === "system" ? prefersDark : mode === "dark";
+          var root = document.documentElement;
+          root.dataset.theme = dark ? "dark" : "light";
+          root.style.colorScheme = dark ? "dark" : "light";
+          root.style.setProperty("--app-shell-bg", dark ? "#1c1c1e" : "#ffffff");
+          root.style.setProperty("--app-shell-rgb", dark ? "28, 28, 30" : "255, 255, 255");
+          root.style.setProperty("--layout-bg", dark ? "#1c1c1e" : "#ffffff");
+          root.style.setProperty("--content-panel-bg", dark ? "#1c1c1e" : "#ffffff");
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "#1c1c1e" : "#ffffff");
+        } catch (error) {
+          // A corrupt storage entry must not stop the boot; default light styles apply.
+        }
+      })();
+    </script>
     <!-- IE Out -->
     <script>
       // 只吞掉原生菜单。挂在 document 冒泡阶段且不调 stopPropagation，所以元素上的
@@ -34,6 +75,28 @@
           encodeURIComponent(window.location.href);
     </script>
     <style>
+      /* Before the app stylesheet (and in its absence) paint the right canvas. */
+      html {
+        background-color: #ffffff;
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        background-color: #1c1c1e;
+        color-scheme: dark;
+      }
+      html[data-theme="light"] {
+        background-color: #ffffff;
+        color-scheme: light;
+      }
+      body {
+        background-color: inherit;
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme]) {
+          background-color: #1c1c1e;
+          color-scheme: dark;
+        }
+      }
       noscript {
         width: 100%;
         display: flex;

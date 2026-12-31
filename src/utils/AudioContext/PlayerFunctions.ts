@@ -625,6 +625,15 @@ if (typeof document !== "undefined") {
   });
 }
 
+// A refresh closes the document without necessarily hiding the tab first.
+// Persist the active position here so restored progress reflects the moment
+// the page actually went away (and the 24h expiry measures from that moment).
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => {
+    void persistPlaybackNow();
+  });
+}
+
 /**
  * 停止频谱更新
  */

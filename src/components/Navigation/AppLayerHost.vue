@@ -170,8 +170,11 @@ watch(
       to?.presentation === "page" &&
       from.route !== to.route
     ) {
-      const saved = scrollStates.get(viewStateKey(to)) ?? { top: 0, left: 0 };
-      scroller()?.scrollTo({ ...saved, behavior: "instant" });
+      // Keep the current position when moving between sibling tabs of the same
+      // page (e.g. artist songs → albums). Only restore when this view actually
+      // has a remembered scroll state; defaulting to 0 made the tab bar jump.
+      const saved = scrollStates.get(viewStateKey(to));
+      if (saved) scroller()?.scrollTo({ ...saved, behavior: "instant" });
     }
   },
   { flush: "post" },

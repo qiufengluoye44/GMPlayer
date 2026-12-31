@@ -534,9 +534,7 @@ onUnmounted(() => {
   overflow: hidden;
   color: var(--text-primary);
   background: transparent;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, "Segoe UI",
-    sans-serif;
+  font-family: var(--font-family-ui);
   font-size: 14px;
   font-weight: 650;
   line-height: 1.2;
@@ -598,7 +596,6 @@ onUnmounted(() => {
 }
 
 .cover-wrapper:hover {
-  transform: scale(1.05);
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--text-primary) 55%, transparent);
 }
 

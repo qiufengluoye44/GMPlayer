@@ -155,7 +155,6 @@ const props = defineProps({
           box-shadow: 0 15px 30px rgb(0 0 0 / 10%);
           .coverImg {
             filter: brightness(0.8);
-            transform: scale(1.1);
           }
           .play {
             transform: scale(1);

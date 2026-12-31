@@ -1,5 +1,5 @@
 <template>
-  <div :class="['all', { noLrc: !showLyrics, immersive: isImmersive }]">
+  <div :class="['all', { noLrc: !showLyricsColumn, immersive: isImmersive }]">
     <div class="tip" ref="tipRef" v-show="lrcMouseStatus">
       <n-text>{{ $t("other.lrcClicks") }}</n-text>
     </div>
@@ -114,6 +114,20 @@ const leftContentRef = ref<HTMLElement | null>(null);
 const rightContentRef = ref<HTMLElement | null>(null);
 const lyricsReady = computed(() => props.hasLyrics && !music.getLoadingState);
 const showLyrics = computed(() => lyricsReady.value && props.lyricsVisible);
+// 切歌暂态：加载期间、以及下一首歌词还没返回时，store 的 lrc 是空的，hasLyrics
+// 会掉回 false。noLrc 决定整列宽度，若跟着它切换，.left 的宽度过渡会把封面和控件
+// 推到全宽再拉回来。这里保留上一次已解析完成的布局结果，等新歌词真正到了再决定
+// 是否切到无歌词布局。
+const hasLyricsLayout = ref(props.hasLyrics);
+watch(
+  [() => props.hasLyrics, () => music.getLoadingState, () => music.getPlaySongLyric?.lrc?.length],
+  ([hasLyrics, loading, lyricLines]) => {
+    if (loading || !lyricLines) return;
+    hasLyricsLayout.value = hasLyrics;
+  },
+  { immediate: true },
+);
+const showLyricsColumn = computed(() => hasLyricsLayout.value && props.lyricsVisible);
 // 沉浸模式接管整块桌面布局（全幅封面 + 右侧歌词 + 浮动控制卡），
 // 因此不渲染 .left / .right 两栏，也不需要下面的关闭手柄测量。
 const isImmersive = computed(() => setting.playerStyle === "immersive");

@@ -3,6 +3,7 @@ import { NIcon } from "naive-ui";
 import { WbSunnyFilled, DarkModeFilled } from "@vicons/material";
 import { h } from "vue";
 import getLanguageData from "@/utils/app/languageData";
+import { APPLE_FONT_STACK } from "@/utils/ui/appleFontStack";
 import { createThrottledStorage } from "./throttledStorage";
 
 declare const $message: any;
@@ -204,7 +205,24 @@ export function migrateLegacySettingPayload(payload: any): any {
     payload.themeType = "blue";
     payload.themeData = {};
   }
-  payload.settingsRevision = Math.max(Number(payload.settingsRevision) || 0, 5);
+  // Revision 6: the player background is locked to the cover-scroll style.
+  // Older payloads may still store solid/blur; overwrite them on every read so
+  // the value cannot come back through a stale window or an old Tauri store.
+  payload.backgroundImageShow = "eplor";
+  // Revision 7: the site typography moves to PingFang (zh) + San Francisco
+  // (Latin/others). Reset the old lyric-font default once so lyrics follow it.
+  if (!(Number(payload.settingsRevision) >= 7)) {
+    payload.lyricFont = APPLE_FONT_STACK;
+  }
+  // Revision 8: lyrics default to a Semibold face, matching Apple Music's
+  // full-screen lyrics; the old "normal" default reads too thin on SF/PingFang.
+  if (
+    !(Number(payload.settingsRevision) >= 8) &&
+    (payload.lyricFontWeight === undefined || payload.lyricFontWeight === "normal")
+  ) {
+    payload.lyricFontWeight = "600";
+  }
+  payload.settingsRevision = Math.max(Number(payload.settingsRevision) || 0, 8);
   return payload;
 }
 
@@ -259,6 +277,9 @@ export function repairSettingData(store: any): void {
   if (typeof store.dspEnabled !== "boolean") store.dspEnabled = false;
   if (typeof store.dspEqEnabled !== "boolean") store.dspEqEnabled = true;
   if (typeof store.dspLimiterEnabled !== "boolean") store.dspLimiterEnabled = false;
+  // Also required after Tauri's late `$patch`: repair runs again once the
+  // backend store has been merged, so an old solid/blur value cannot survive.
+  if (store.backgroundImageShow !== "eplor") store.backgroundImageShow = "eplor";
 }
 
 const useSettingDataStore = defineStore("settingData", {
@@ -289,8 +310,8 @@ const useSettingDataStore = defineStore("settingData", {
       lyricsBlock: "top",
       lyricsFontSize: 3.6,
       desktopLyricsFontSizeOffset: 0,
-      lyricFont: "HarmonyOS Sans SC",
-      lyricFontWeight: "normal",
+      lyricFont: APPLE_FONT_STACK,
+      lyricFontWeight: "600",
       lyricLetterSpacing: "normal",
       hidePassedLines: false,
       lyricCreditsMode: "preferSongwriters",
@@ -351,7 +372,7 @@ const useSettingDataStore = defineStore("settingData", {
       closeBehavior: "ask",
       // Sidebar collapsed state
       sidebarCollapsed: false,
-      settingsRevision: 5,
+      settingsRevision: 8,
     };
   },
   getters: {

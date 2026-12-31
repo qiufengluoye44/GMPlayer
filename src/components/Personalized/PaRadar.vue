@@ -75,7 +75,6 @@ const openRadar = (origin) => navigation.openPage(`/playlist?id=${radarId}&page=
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform var(--duration-400) var(--ease-out);
   }
 }
 
@@ -132,19 +131,14 @@ const openRadar = (origin) => navigation.openPage(`/playlist?id=${radarId}&page=
   background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
   transition:
     color var(--duration-200) var(--ease-out),
-    transform var(--duration-200) var(--ease-out);
+    background-color var(--duration-200) var(--ease-out);
 }
 
 .radar-card:focus-visible {
   background: color-mix(in srgb, var(--n-text-color) 8%, transparent);
 
-  .radar-card__artwork img {
-    transform: scale(1.04);
-  }
-
   .radar-card__arrow {
     color: var(--n-text-color);
-    transform: translateX(2px);
   }
 }
 
@@ -152,13 +146,8 @@ const openRadar = (origin) => navigation.openPage(`/playlist?id=${radarId}&page=
   .radar-card:hover {
     background: color-mix(in srgb, var(--n-text-color) 8%, transparent);
 
-    .radar-card__artwork img {
-      transform: scale(1.04);
-    }
-
     .radar-card__arrow {
       color: var(--n-text-color);
-      transform: translateX(2px);
     }
   }
 }

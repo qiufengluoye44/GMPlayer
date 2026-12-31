@@ -6,11 +6,13 @@
       role="dialog"
       :aria-modal="music.showBigPlayer || undefined"
       :aria-label="$t('navigation.player')"
+      tabindex="-1"
+      autofocus
       :inert="!navigation.overlays.value.some((layer) => layer.kind === 'player')"
       :class="[
         'bplayer',
         { 'navigation-suspended': playerSuspended, 'navigation-resuming': resumingPlayer },
-        `bplayer-${setting.backgroundImageShow}`,
+        'bplayer-eplor',
         isMobile ? 'mobile-player' : 'desktop-player',
         isMobile && mobileOverlayVisible ? 'mobile-visible' : '',
         isMobile && !mobileOverlayVisible ? 'mobile-closed' : '',
@@ -46,14 +48,7 @@
             <Motion class="mobile-background-visual" :style="mobileBackgroundVisualStyle">
               <BigPlayerBackground
                 ref="background"
-                :songPicGradient="songPicGradient"
-                :backgroundImageShow="setting.backgroundImageShow"
-                :hasPlayData="!!music.getPlaySongData"
-                :isPlaying="music.getPlayState"
-                :actualPlaying="actualPlayingProp"
                 :fps="setting.fps"
-                :blurAmount="setting.blurAmount"
-                :contrastAmount="setting.contrastAmount"
                 :renderScale="setting.renderScale"
                 :coverImageUrl="coverImageUrl"
                 :albumImageUrl="setting.albumImageUrl"
@@ -115,14 +110,7 @@
       <template v-else>
         <BigPlayerBackground
           ref="background"
-          :songPicGradient="songPicGradient"
-          :backgroundImageShow="setting.backgroundImageShow"
-          :hasPlayData="!!music.getPlaySongData"
-          :isPlaying="music.getPlayState"
-          :actualPlaying="actualPlayingProp"
           :fps="setting.fps"
-          :blurAmount="setting.blurAmount"
-          :contrastAmount="setting.contrastAmount"
           :renderScale="setting.renderScale"
           :coverImageUrl="coverImageUrl"
           :albumImageUrl="setting.albumImageUrl"
@@ -1808,6 +1796,12 @@ defineExpose({
   z-index: 2000;
   overflow: hidden;
   color: var(--main-cover-color);
+  // The dialog itself takes the initial focus when it opens (see
+  // useLayerPresentation). It is a container, not a control: no ring.
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
   background-repeat: no-repeat;
   background-position: center;
   display: flex;
