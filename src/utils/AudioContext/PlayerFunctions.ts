@@ -19,6 +19,7 @@ const musicStore = () => useMusicDataStore();
 const settingStore = () => useSettingDataStore();
 const userStore = () => useUserDataStore();
 import getLanguageData from "@/utils/app/languageData";
+import { IS_LOCAL_BUILD } from "@/utils/app/buildEnvironment";
 import { applyGlobalCoverPalette } from "@/utils/color/coverPalette";
 import { coverUrl } from "@/utils/ncm/coverUrl";
 import { BufferedSound } from "./sound/BufferedSound";
@@ -975,7 +976,7 @@ const setupNativeSound = (
 
     const playSongData = music.getPlaySongData;
     if (!Object.keys(playSongData).length) {
-      window.$message.error(getLanguageData("songLoadError"));
+      if (IS_LOCAL_BUILD) window.$message.error(getLanguageData("songLoadError"));
       return;
     }
 
@@ -1085,7 +1086,9 @@ const setupNativeSound = (
     if (takeLoadRetry(boundSongId)) {
       if (music.getPlaylists[0]) window.$getPlaySongData(music.getPlaySongData);
     } else {
-      window.$message.error(getLanguageData("songLoadTest"), { closable: true, duration: 0 });
+      if (IS_LOCAL_BUILD) {
+        window.$message.error(getLanguageData("songLoadTest"), { closable: true, duration: 0 });
+      }
       music.isLoadingSong = false;
     }
   });
@@ -1096,7 +1099,7 @@ const setupNativeSound = (
     music.loadingStage = "error";
     music.setPlayState(false);
     music.isLoadingSong = false;
-    window.$message.error(getLanguageData("songPlayError"));
+    if (IS_LOCAL_BUILD) window.$message.error(getLanguageData("songPlayError"));
     console.error(getLanguageData("songPlayError"));
   });
 
@@ -1323,7 +1326,7 @@ export const createSound = (
       stopTimeUpdate();
       const playSongData = music.getPlaySongData;
       if (!Object.keys(playSongData).length) {
-        window.$message.error(getLanguageData("songLoadError"));
+        if (IS_LOCAL_BUILD) window.$message.error(getLanguageData("songLoadError"));
         return;
       }
 
@@ -1410,17 +1413,19 @@ export const createSound = (
       music.loadingStage = "error";
       const shouldRetry = takeLoadRetry(boundSongId);
       if (!shouldRetry) {
-        window.$message.error(getLanguageData("songPlayError"));
+        if (IS_LOCAL_BUILD) window.$message.error(getLanguageData("songPlayError"));
         console.error(getLanguageData("songPlayError"));
         music.setPlayState(false);
       }
       if (shouldRetry) {
         if (music.getPlaylists[0]) window.$getPlaySongData(music.getPlaySongData);
       } else {
-        window.$message.error(getLanguageData("songLoadTest"), {
-          closable: true,
-          duration: 0,
-        });
+        if (IS_LOCAL_BUILD) {
+          window.$message.error(getLanguageData("songLoadTest"), {
+            closable: true,
+            duration: 0,
+          });
+        }
         music.isLoadingSong = false;
       }
     });
@@ -1428,7 +1433,7 @@ export const createSound = (
       _clearLoadTimeout();
       if (discardIfStale()) return;
       music.loadingStage = "error";
-      window.$message.error(getLanguageData("songPlayError"));
+      if (IS_LOCAL_BUILD) window.$message.error(getLanguageData("songPlayError"));
       console.error(getLanguageData("songPlayError"));
       music.setPlayState(false);
       music.isLoadingSong = false;
@@ -1449,7 +1454,7 @@ export const createSound = (
     // 返回音频对象
     return sound;
   } catch (err) {
-    window.$message.error(getLanguageData("songLoadError"));
+    if (IS_LOCAL_BUILD) window.$message.error(getLanguageData("songLoadError"));
     console.error(getLanguageData("songLoadError"), err);
   }
 };

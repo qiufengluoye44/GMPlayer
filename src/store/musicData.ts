@@ -25,6 +25,7 @@ import {
 import { isBackendSound } from "@/utils/AudioContext/sound/types";
 import { isAudioBackendRuntimeAvailable } from "@/utils/tauri/audio/backendRuntime";
 import getLanguageData from "@/utils/app/languageData";
+import { IS_LOCAL_BUILD } from "@/utils/app/buildEnvironment";
 import {
   likedPlaylistId,
   notifyPlaylistNeedsReconcile,
@@ -1467,7 +1468,7 @@ const useMusicDataStore = defineStore("musicData", {
           }
           return !!currentSong;
         } else {
-          $message.error(getLanguageData("playError"));
+          if (IS_LOCAL_BUILD) $message.error(getLanguageData("playError"));
           return false;
         }
 

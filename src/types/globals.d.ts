@@ -1,6 +1,9 @@
 import type { MessageApi, DialogApi, NotificationApi, LoadingBarApi } from "naive-ui";
 
 declare global {
+  /** Unique id of the current build; compared against /version.json for updates. */
+  const __APP_VERSION__: string;
+
   interface Window {
     // Audio
     AudioContext: typeof AudioContext;

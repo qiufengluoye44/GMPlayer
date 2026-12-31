@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from "node:url";
+import { writeFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import { createRequire } from "node:module";
 import { defineConfig, loadEnv, ViteDevServer } from "vite";
@@ -138,12 +139,26 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
   const isTauriDebug = !!process.env.TAURI_DEBUG;
   const isTauri = !!process.env.TAURI_ENV_PLATFORM;
+  // Unique per build; baked into the client and written to dist/version.json.
+  const buildVersion = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
   return {
     plugins: [
       vue(),
       VueMcp(),
       audioProxyPlugin(),
+      {
+        name: "gmplayer-build-version",
+        apply: "build",
+        closeBundle() {
+          // Written after the bundle is on disk so a polling client never sees a
+          // new version id before the matching index/assets are available.
+          writeFileSync(
+            fileURLToPath(new URL("./dist/version.json", import.meta.url)),
+            JSON.stringify({ version: buildVersion }),
+          );
+        },
+      },
       vueDevTools(),
       ...wasmBuildPlugins(),
       PkgConfig(),
@@ -176,7 +191,7 @@ export default defineConfig(({ mode }) => {
               // the precache so an update does not re-download ~1 MB of fonts and the
               // first visit does not fetch them before the UI is interactive. The
               // runtimeCaching rule below caches them on first use instead.
-              globIgnores: ["**/lyric_segmenter_bg-*.wasm", "**/sf-pro-*.woff2"],
+              globIgnores: ["**/lyric_segmenter_bg-*.wasm", "**/sf-pro-*.woff2", "**/version.json"],
               runtimeCaching: [
                 {
                   urlPattern: /lyric_segmenter_bg-[^/]*\.wasm$/,
@@ -257,6 +272,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __GMPLAYER_TAURI_BUILD__: JSON.stringify(isTauri),
       __APP_INFO__: JSON.stringify(APP_INFO),
+      __APP_VERSION__: JSON.stringify(buildVersion),
     },
     resolve: {
       alias: {

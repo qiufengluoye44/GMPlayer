@@ -18,6 +18,7 @@ import useSiteDataStore, { repairSiteData } from "@/store/siteData";
 import useUserDataStore from "@/store/userData";
 import { loadMusicPersist } from "@/store/musicPersistedData";
 import { installExternalLinkInterceptor } from "@/utils/app/openLink";
+import { IS_LOCAL_BUILD } from "@/utils/app/buildEnvironment";
 import { setNcmTransport, setNcmCookieSource } from "@/utils/ncm/request";
 
 // 全局样式
@@ -25,57 +26,91 @@ import "@/style/global.scss";
 import "@/style/animate.scss";
 import "@/style/apple-music.scss";
 
-// Local previews can surface a service-worker takeover notice for verification.
-// Production deployments update silently; a refresh notice there is noise (and
-// on a first install it is not even an update).
-const isLocalPreviewHost =
-  typeof window !== "undefined" &&
-  (["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname) ||
-    window.location.protocol === "file:");
-if (import.meta.env.PROD && !isTauri() && "serviceWorker" in navigator) {
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let handlingUpdate = false;
-  let notified = false;
+// ── Web deployment freshness ────────────────────────────────────────────────
+// Every build emits a unique `version.json`. Open pages poll it (3s) and, the
+// moment it differs from the build they booted with, unregister the service
+// worker, clear all Cache Storage entries and reload the page. That applies to
+// production and local builds alike and leaves no previous precache behind.
+// Only local builds show a "refreshing" notice; production refreshes silently.
+if (import.meta.env.PROD && !isTauri()) {
+  let refreshing = false;
 
-  // The new worker takes over immediately (skipWaiting + clientsClaim). Local
-  // previews keep the one-time verification notice; production reloads itself so
-  // the old document and its cached chunks are dropped as soon as a deployment
-  // lands, without waiting for the user to hard-refresh.
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || handlingUpdate) return;
-    handlingUpdate = true;
-    if (isLocalPreviewHost) {
-      if (!notified) {
-        notified = true;
-        console.info("站点已更新，刷新后生效");
-        window.$message?.info("站点已更新，刷新后生效", {
-          closable: true,
-          duration: 0,
-        });
-      }
-      return;
+  const reloadFresh = () => {
+    if (refreshing) return;
+    refreshing = true;
+    if (IS_LOCAL_BUILD) {
+      window.$message?.info("站点已更新，正在刷新缓存", { duration: 1200 });
     }
-    window.location.reload();
+    window.setTimeout(
+      async () => {
+        try {
+          if ("serviceWorker" in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(
+              registrations.map((registration) => registration.unregister().catch(() => false)),
+            );
+          }
+        } catch {
+          // Best effort: the reload below still fetches a fresh document.
+        }
+        try {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((key) => caches.delete(key)));
+          }
+        } catch {
+          // Cache Storage can be unavailable in private contexts.
+        }
+        window.location.reload();
+      },
+      IS_LOCAL_BUILD ? 900 : 0,
+    );
+  };
+
+  const checkBuildVersion = async () => {
+    if (refreshing) return;
+    try {
+      const response = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!response.ok) return;
+      const data = (await response.json()) as { version?: string };
+      if (data?.version && data.version !== __APP_VERSION__) reloadFresh();
+    } catch {
+      // Offline or a transient network error: try again on the next tick.
+    }
+  };
+
+  void checkBuildVersion();
+  window.setInterval(checkBuildVersion, 3000);
+  window.addEventListener("online", checkBuildVersion);
+  window.addEventListener("focus", checkBuildVersion);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void checkBuildVersion();
   });
 
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
-      .then((registration) => {
-        const checkForUpdate = () => {
-          void registration.update().catch(() => {});
-        };
-        checkForUpdate();
-        // Keep long-lived tabs current: a minute timer plus a check whenever the
-        // tab comes back to the foreground or the network returns.
-        window.setInterval(checkForUpdate, 60_000);
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") checkForUpdate();
-        });
-        window.addEventListener("online", checkForUpdate);
-      })
-      .catch((error) => console.warn("[pwa] service worker registration failed", error));
-  });
+  if ("serviceWorker" in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let updateCheckStarted = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      // A first install also claims the page; only an already-controlled page
+      // that has performed an update check reloads from here.
+      if (!hadController || !updateCheckStarted) return;
+      reloadFresh();
+    });
+
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then((registration) => {
+          const check = () => {
+            updateCheckStarted = true;
+            void registration.update().catch(() => {});
+          };
+          check();
+          window.setInterval(check, 5000);
+        })
+        .catch((error) => console.warn("[pwa] service worker registration failed", error));
+    });
+  }
 }
 
 /**

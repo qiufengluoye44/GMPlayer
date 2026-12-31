@@ -232,6 +232,7 @@
 import { vButton } from "@/utils/ui/buttonRole";
 import { isTouchOnly } from "@/utils/ui/touchOnly";
 import { getMusicDetail } from "@/api/song";
+import { IS_LOCAL_BUILD } from "@/utils/app/buildEnvironment";
 import { resolveSongUrl } from "@/utils/AudioContext/resolveSongUrl";
 import { LayoutGroup } from "motion-v";
 import { NIcon } from "naive-ui";
@@ -673,7 +674,7 @@ const getPlaySongData = async (data, level = setting.songLevel, requestedGenerat
       });
     } else {
       console.warn(`[Player] No URL resolved for ${id}`);
-      $message.warning(t("general.message.playError"));
+      if (IS_LOCAL_BUILD) $message.warning(t("general.message.playError"));
       const queueKey = music.getPlaylists.map((song) => Number(song.id)).join(",");
       if (queueKey !== failedAutoSkipQueueKey) {
         failedAutoSkipSongIds.clear();
@@ -704,7 +705,7 @@ const getPlaySongData = async (data, level = setting.songLevel, requestedGenerat
     }
     console.error("[Player] Error in getPlaySongData:", err);
     if (music.getPlaylists[0] && music.getPlayState) {
-      $message.warning(t("general.message.playError"));
+      if (IS_LOCAL_BUILD) $message.warning(t("general.message.playError"));
       music.setPlaySongIndex("next");
     } else {
       // A page-owned stage (`resolving`) is not ended by any backend phase.
