@@ -15,26 +15,18 @@
         <div class="all">
           <div class="control">
             <div class="transport-buttons">
-              <n-dropdown
-                trigger="hover"
-                :disabled="isTouchOnly()"
-                :options="patternOptions"
-                :show-arrow="true"
-                @select="patternClick"
-              >
-                <div class="pattern">
-                  <n-icon
-                    :component="
-                      persistData.playSongMode === 'normal'
-                        ? PlayCycle
-                        : persistData.playSongMode === 'random'
-                          ? ShuffleOne
-                          : PlayOnce
-                    "
-                    @click.stop="music.setPlaySongMode()"
-                  />
-                </div>
-              </n-dropdown>
+              <!-- No dropdown list: a click cycles the play mode directly. -->
+              <div class="pattern" @click.stop="music.setPlaySongMode()">
+                <n-icon
+                  :component="
+                    persistData.playSongMode === 'normal'
+                      ? PlayCycle
+                      : persistData.playSongMode === 'random'
+                        ? ShuffleOne
+                        : PlayOnce
+                  "
+                />
+              </div>
               <n-icon
                 v-if="!music.getPersonalFmMode"
                 class="prev"
@@ -235,7 +227,6 @@ import { getMusicDetail } from "@/api/song";
 import { IS_LOCAL_BUILD } from "@/utils/app/buildEnvironment";
 import { resolveSongUrl } from "@/utils/AudioContext/resolveSongUrl";
 import { LayoutGroup } from "motion-v";
-import { NIcon } from "naive-ui";
 import {
   PlayArrowRound,
   PauseRound,
@@ -713,43 +704,6 @@ const getPlaySongData = async (data, level = setting.songLevel, requestedGenerat
       music.loadingStage = "error";
     }
   }
-};
-
-// 图标渲染
-const renderIcon = (icon) => {
-  return () => {
-    return h(
-      NIcon,
-      { style: { transform: "translateX(1px)" } },
-      {
-        default: () => icon,
-      },
-    );
-  };
-};
-
-// 播放模式数据
-const patternOptions = ref([
-  {
-    label: t("general.name.random"),
-    key: "random",
-    icon: renderIcon(h(ShuffleOne)),
-  },
-  {
-    label: t("general.name.single"),
-    key: "single",
-    icon: renderIcon(h(PlayOnce)),
-  },
-  {
-    label: t("general.name.normal"),
-    key: "normal",
-    icon: renderIcon(h(PlayCycle)),
-  },
-]);
-
-// 播放模式点击
-const patternClick = (val) => {
-  music.setPlaySongMode(val);
 };
 
 // 歌曲更换事件

@@ -1082,4 +1082,11 @@ html.doc-scroll {
   &.doc-scroll-lock {
     overflow: hidden !important;
   }
+
+  /* Full-screen player open: the document must not scroll, so the browser keeps
+     its top/bottom toolbars in place instead of retracting while the player's
+     own surfaces are swiped or scrolled. */
+  &.doc-scroll-player-lock {
+    overflow: hidden !important;
+  }
 }

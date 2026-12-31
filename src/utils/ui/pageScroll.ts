@@ -14,6 +14,7 @@ const MOBILE_QUERY = "(max-width: 768px)";
 
 let documentScroll = false;
 let listening = false;
+const modeListeners = new Set<() => void>();
 
 function evaluate(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
@@ -25,6 +26,7 @@ export function initPageScroll(): void {
   if (typeof window === "undefined") return;
   documentScroll = evaluate();
   document.documentElement.classList.toggle("doc-scroll", documentScroll);
+  for (const listener of modeListeners) listener();
   if (!listening) {
     listening = true;
     window.matchMedia(MOBILE_QUERY).addEventListener("change", initPageScroll);
@@ -33,6 +35,12 @@ export function initPageScroll(): void {
 
 /** True while the window/document is the page scroller. */
 export const isDocumentScroll = (): boolean => documentScroll;
+
+/** Subscribe to the page-scroll mode switching across the mobile breakpoint. */
+export function onPageScrollModeChange(listener: () => void): () => void {
+  modeListeners.add(listener);
+  return () => modeListeners.delete(listener);
+}
 
 /**
  * The element that scrolls the page. In document mode it is the root scrolling

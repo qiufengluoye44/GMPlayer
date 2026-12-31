@@ -125,7 +125,7 @@ import QueuePanel from "@/components/QueuePanel/index.vue";
 import AppLayerHost from "@/components/Navigation/AppLayerHost.vue";
 import { appInfo } from "@/utils/app/appInfo";
 import { backTopShown } from "@/utils/ui/backTop";
-import { isDocumentScroll } from "@/utils/ui/pageScroll";
+import { isDocumentScroll, onPageScrollModeChange } from "@/utils/ui/pageScroll";
 import { INLINE_QUEUE_MEDIA_QUERY } from "@/utils/ui/playlistLayout";
 import { ref, watch, computed, h } from "vue";
 import { setKeepScreenOn } from "@/utils/tauri/platform/screenOrientation";
@@ -137,6 +137,19 @@ const setting = settingStore();
 const site = siteStore();
 const router = useRouter();
 const route = useRoute();
+
+// Full-screen player on a mobile browser: stop the document from scrolling while
+// the player is open. A swipe or scroll inside the player would otherwise drag
+// the root scroller and retract the browser toolbars, resizing the whole sheet
+// under the user's finger. The lock is only applied in document-scroll mode.
+const syncPlayerPageLock = () => {
+  document.documentElement.classList.toggle(
+    "doc-scroll-player-lock",
+    isDocumentScroll() && music.showBigPlayer,
+  );
+};
+watch(() => music.showBigPlayer, syncPlayerPageLock, { immediate: true });
+let stopPageScrollModeWatch: (() => void) | null = null;
 
 // Opt-in: keep the screen on while the lyric player is open and playing (Tauri mobile only).
 watch(
@@ -500,6 +513,8 @@ window.$setSiteTitle = setSiteTitle;
 onMounted(() => {
   // In document-scroll mode the inner scroller emits nothing; the window does.
   window.addEventListener("scroll", handleContentScroll, { passive: true });
+  stopPageScrollModeWatch = onPageScrollModeChange(syncPlayerPageLock);
+  syncPlayerPageLock();
   if (typeof window !== "undefined") {
     inlineQueueMediaQuery = window.matchMedia(INLINE_QUEUE_MEDIA_QUERY);
     syncInlineQueueLayout();
@@ -638,6 +653,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   inlineQueueMediaQuery?.removeEventListener("change", syncInlineQueueLayout);
   window.removeEventListener("scroll", handleContentScroll);
+  stopPageScrollModeWatch?.();
+  stopPageScrollModeWatch = null;
+  document.documentElement.classList.remove("doc-scroll-player-lock");
   window.removeEventListener("keydown", spacePlayOrPause);
   if (glassRaf) cancelAnimationFrame(glassRaf);
   glassRaf = 0;
