@@ -21,6 +21,7 @@ import { settingStore } from "@/store";
 import { libraryRoute, useLayerNavigation } from "@/utils/navigation";
 import { useI18n } from "vue-i18n";
 import { prefersReducedMotion } from "@/utils/ui/reducedMotion";
+import { isDocumentScroll } from "@/utils/ui/pageScroll";
 
 const { t } = useI18n();
 const navigation = useLayerNavigation();
@@ -65,6 +66,10 @@ const isActive = (tab) => {
 // Re-tapping the tab whose root is already showing scrolls it to the top, as native tab bars do.
 const select = (tab) => {
   if (navigation.switchRoot(tab.key, tab.to)) return;
+  if (isDocumentScroll()) {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "instant" : "smooth" });
+    return;
+  }
   document
     .getElementById("mainContent")
     ?.closest(".n-scrollbar-container")

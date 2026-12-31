@@ -529,6 +529,7 @@ import { miuixSpring, withReducedMotion } from "@/utils/motion/springs";
 import { prefersReducedMotion } from "@/utils/ui/reducedMotion";
 import { backTopShown } from "@/utils/ui/backTop";
 import { locateRow, locateVirtualRow } from "@/utils/ui/locateRow";
+import { isDocumentScroll } from "@/utils/ui/pageScroll";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -821,6 +822,7 @@ const measuredItemSize = ref(0);
 const rowSize = computed(() => measuredItemSize.value || props.virtualItemSize);
 
 let scrollRootEl = null;
+let scrollListenerTarget = null;
 let rafId = 0;
 let reachEndFired = false;
 
@@ -853,9 +855,12 @@ const recomputeWindow = () => {
   const total = totalRows.value;
   const loaded = props.listData.length;
 
-  // 列表在滚动内容里的偏移 = 两者 rect 之差 + 容器已滚动的距离。
-  const listTop =
-    root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  // 列表在滚动内容里的偏移。文档滚动时页面坐标就是视口坐标 + 已滚动距离；
+  // 内层滚动容器有自己的坐标系，要再减掉容器顶边的位置。
+  const listRect = root.getBoundingClientRect();
+  const listTop = isDocumentScroll()
+    ? listRect.top + window.scrollY
+    : listRect.top - scroller.getBoundingClientRect().top + scroller.scrollTop;
   const viewTop = scroller.scrollTop - listTop;
   const viewBottom = viewTop + scroller.clientHeight;
 
@@ -895,6 +900,11 @@ const onPageScroll = () => {
 };
 
 const onViewportResize = () => {
+  // 跨过手机断点时页面会在「文档滚动」和「内层容器滚动」之间切换，换监听目标。
+  if (scrollRootEl && (scrollRootEl === document.scrollingElement) !== isDocumentScroll()) {
+    detachScrollRoot();
+    attachScrollRoot();
+  }
   measureRow();
   recomputeWindow();
 };
@@ -905,7 +915,9 @@ const attachScrollRoot = () => {
   // 列表根节点还没渲染出来，什么都断言不了——留在 pending，下一次 listData 变化
   // 或 activated 会再来一次。把这里当成 "missing" 就等于自愿放弃窗口化。
   if (!root) return;
-  const found = root.closest(".n-scrollbar-container");
+  const found = isDocumentScroll()
+    ? (document.scrollingElement ?? document.documentElement)
+    : root.closest(".n-scrollbar-container");
   if (!(found instanceof HTMLElement)) {
     // 只有**在文档里**问出来的「没有」才算没有。keep-alive 收起来的那份子树是脱离
     // 文档的，里面 `closest` 一定什么都找不到 —— 把那种情况 latch 成 "missing"，这个
@@ -914,7 +926,8 @@ const attachScrollRoot = () => {
     return;
   }
   scrollRootEl = found;
-  scrollRootEl.addEventListener("scroll", onPageScroll, { passive: true });
+  scrollListenerTarget = isDocumentScroll() ? window : found;
+  scrollListenerTarget.addEventListener("scroll", onPageScroll, { passive: true });
   window.addEventListener("resize", onViewportResize, { passive: true });
   scrollRootState.value = "ready";
   measureRow();
@@ -926,7 +939,8 @@ const detachScrollRoot = () => {
     cancelAnimationFrame(rafId);
     rafId = 0;
   }
-  scrollRootEl?.removeEventListener("scroll", onPageScroll);
+  scrollListenerTarget?.removeEventListener("scroll", onPageScroll);
+  scrollListenerTarget = null;
   window.removeEventListener("resize", onViewportResize);
   scrollRootEl = null;
   // 回到「没找过」，不是「没有」：下次 activated 还要再探一次。区间刻意**不重置**，
@@ -1098,7 +1112,11 @@ const playingIndex = computed(() => {
 const rowElement = (index) => datalistsRootRef.value?.querySelector(`#song${index}`) ?? null;
 
 const pageScroller = () =>
-  scrollRootEl ?? datalistsRootRef.value?.closest(".n-scrollbar-container") ?? null;
+  scrollRootEl ??
+  (isDocumentScroll()
+    ? (document.scrollingElement ?? document.documentElement)
+    : datalistsRootRef.value?.closest(".n-scrollbar-container")) ??
+  null;
 
 // 自定义属性读回来是没求值的 `calc(...)`（未注册的属性只做变量替换），parseFloat 只得到
 // NaN。交给探针元素的 height 求值，按原串缓存：底层变量一变，原串也跟着变。
@@ -1141,7 +1159,11 @@ const isRowInView = (index) => {
   const row = rowElement(index);
   const scroller = pageScroller();
   if (!row || !scroller) return false;
-  const box = scroller.getBoundingClientRect();
+  // 根滚动元素没有「视口大小的盒子」；它占满整个文档，可视带就是视口。
+  const box =
+    scroller === document.scrollingElement
+      ? { top: 0, bottom: window.innerHeight }
+      : scroller.getBoundingClientRect();
   const inset = pageInsets();
   let top = box.top + inset.top;
   let bottom = box.bottom - inset.bottom;
@@ -1183,8 +1205,10 @@ const jumpWindowTo = (index, scroller) => {
   const root = plainRootRef.value;
   if (!root) return;
   const inset = pageInsets();
-  const listTop =
-    root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  const listRect = root.getBoundingClientRect();
+  const listTop = isDocumentScroll()
+    ? listRect.top + window.scrollY
+    : listRect.top - scroller.getBoundingClientRect().top + scroller.scrollTop;
   const bandMiddle = (inset.top + scroller.clientHeight - inset.bottom) / 2;
   scroller.scrollTop = listTop + (index + 0.5) * rowSize.value - bandMiddle;
 };

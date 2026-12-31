@@ -19,12 +19,17 @@ import useUserDataStore from "@/store/userData";
 import { loadMusicPersist } from "@/store/musicPersistedData";
 import { installExternalLinkInterceptor } from "@/utils/app/openLink";
 import { IS_LOCAL_BUILD } from "@/utils/app/buildEnvironment";
+import { initPageScroll } from "@/utils/ui/pageScroll";
 import { setNcmTransport, setNcmCookieSource } from "@/utils/ncm/request";
 
 // 全局样式
 import "@/style/global.scss";
 import "@/style/animate.scss";
 import "@/style/apple-music.scss";
+
+// Mobile browsers only retract their toolbars while the document scrolls, so
+// the app shell unlocks its fixed viewport there (see utils/ui/pageScroll).
+initPageScroll();
 
 // ── Web deployment freshness ────────────────────────────────────────────────
 // Every build emits a unique `version.json`. Open pages poll it (3s) and, the

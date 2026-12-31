@@ -125,6 +125,7 @@ import QueuePanel from "@/components/QueuePanel/index.vue";
 import AppLayerHost from "@/components/Navigation/AppLayerHost.vue";
 import { appInfo } from "@/utils/app/appInfo";
 import { backTopShown } from "@/utils/ui/backTop";
+import { isDocumentScroll } from "@/utils/ui/pageScroll";
 import { INLINE_QUEUE_MEDIA_QUERY } from "@/utils/ui/playlistLayout";
 import { ref, watch, computed, h } from "vue";
 import { setKeepScreenOn } from "@/utils/tauri/platform/screenOrientation";
@@ -403,8 +404,17 @@ const syncGlassProgress = (top: number, ts = performance.now()) => {
   }
 };
 
-const handleContentScroll = (e: Event) => {
-  syncGlassProgress((e.target as HTMLElement | null)?.scrollTop ?? 0);
+// The page scrolls in the window on a mobile browser (so the browser toolbars can
+// retract) and inside `.n-scrollbar-container` everywhere else. Both paths publish
+// the same position to the header glass.
+const currentPageScrollTop = () => {
+  if (isDocumentScroll()) return window.scrollY || document.documentElement.scrollTop || 0;
+  const scroller = contentStage.value?.closest(".n-scrollbar-container");
+  return scroller instanceof HTMLElement ? scroller.scrollTop : 0;
+};
+
+const handleContentScroll = () => {
+  syncGlassProgress(currentPageScrollTop());
 };
 
 // The scroll container is shared across routes, so a keep-alive'd page can come
@@ -414,8 +424,7 @@ watch(
   () => route.fullPath,
   () => {
     nextTick().then(() => {
-      const scroller = contentStage.value?.closest(".n-scrollbar-container");
-      syncGlassProgress(scroller instanceof HTMLElement ? scroller.scrollTop : 0);
+      syncGlassProgress(currentPageScrollTop());
     });
   },
 );
@@ -489,6 +498,8 @@ window.$signIn = signIn;
 window.$setSiteTitle = setSiteTitle;
 
 onMounted(() => {
+  // In document-scroll mode the inner scroller emits nothing; the window does.
+  window.addEventListener("scroll", handleContentScroll, { passive: true });
   if (typeof window !== "undefined") {
     inlineQueueMediaQuery = window.matchMedia(INLINE_QUEUE_MEDIA_QUERY);
     syncInlineQueueLayout();
@@ -498,8 +509,7 @@ onMounted(() => {
   // A reload can restore the scroller mid-page, which emits no scroll event — the
   // band would then be missing until the user next scrolled.
   nextTick().then(() => {
-    const scroller = contentStage.value?.closest(".n-scrollbar-container");
-    if (scroller instanceof HTMLElement) syncGlassProgress(scroller.scrollTop);
+    syncGlassProgress(currentPageScrollTop());
   });
 
   // 更改页面语言
@@ -627,6 +637,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   inlineQueueMediaQuery?.removeEventListener("change", syncInlineQueueLayout);
+  window.removeEventListener("scroll", handleContentScroll);
   window.removeEventListener("keydown", spacePlayOrPause);
   if (glassRaf) cancelAnimationFrame(glassRaf);
   glassRaf = 0;

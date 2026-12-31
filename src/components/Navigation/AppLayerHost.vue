@@ -34,6 +34,7 @@ import { animateRouteLayers, type InterruptedSurface } from "@/utils/navigation/
 import { layerMotion, motionDuration } from "@/utils/navigation/motion";
 import { useLayerPresentation } from "@/composables/useLayerPresentation";
 import { useEdgeSwipeBack } from "@/composables/useEdgeSwipeBack";
+import { isDocumentScroll } from "@/utils/ui/pageScroll";
 
 const navigation = useLayerNavigation();
 useLayerPresentation();
@@ -56,6 +57,19 @@ let enterDone: (() => void) | undefined;
 let gesture: { element: HTMLElement; offset: number; style: string | null } | undefined;
 
 const scroller = () => host.value?.closest<HTMLElement>(".n-scrollbar-container");
+// On a mobile browser the window is the page scroller (`html.doc-scroll`); the
+// inner container still exists but no longer scrolls.
+const readScroll = () =>
+  isDocumentScroll()
+    ? { top: window.scrollY, left: window.scrollX }
+    : { top: scroller()?.scrollTop ?? 0, left: scroller()?.scrollLeft ?? 0 };
+const applyScroll = (position: { top: number; left: number }) => {
+  if (isDocumentScroll()) {
+    window.scrollTo({ top: position.top, left: position.left, behavior: "instant" });
+  } else {
+    scroller()?.scrollTo({ top: position.top, left: position.left, behavior: "instant" });
+  }
+};
 const routeLayer = (): AppLayer | undefined =>
   [...navigation.state.value.layers].reverse().find((layer) => layer.presentation === "page");
 const saveStyle = (element: HTMLElement) => {
@@ -72,13 +86,10 @@ const restoreStyle = (element: HTMLElement) => {
 };
 
 const saveScroll = () => {
-  const element = scroller();
   const layer = routeLayer();
-  if (element && layer)
-    remember(scrollStates, viewStateKey(layer), {
-      top: element.scrollTop,
-      left: element.scrollLeft,
-    });
+  if (!layer) return;
+  if (!isDocumentScroll() && !scroller()) return;
+  remember(scrollStates, viewStateKey(layer), readScroll());
 };
 
 function positionLeavingPages() {
@@ -93,7 +104,11 @@ function positionLeavingPages() {
 
 function releaseLayout() {
   const element = scroller();
-  if (element && scrollOverflow !== undefined) element.style.overflowY = scrollOverflow;
+  if (isDocumentScroll()) {
+    document.documentElement.classList.remove("doc-scroll-lock");
+  } else if (element && scrollOverflow !== undefined) {
+    element.style.overflowY = scrollOverflow;
+  }
   scrollOverflow = undefined;
   if (host.value && hostStyle !== undefined) {
     if (hostStyle === null) host.value.removeAttribute("style");
@@ -174,7 +189,7 @@ watch(
       // page (e.g. artist songs → albums). Only restore when this view actually
       // has a remembered scroll state; defaulting to 0 made the tab bar jump.
       const saved = scrollStates.get(viewStateKey(to));
-      if (saved) scroller()?.scrollTo({ ...saved, behavior: "instant" });
+      if (saved) applyScroll(saved);
     }
   },
   { flush: "post" },
@@ -236,10 +251,15 @@ function beforeEnter(element: Element) {
   const saved = scrollStates.get(viewStateKey(layer)) ?? { top: 0, left: 0 };
   hostStyle = host.value.getAttribute("style");
   // Restore before KeepAlive activation so virtual rows see the parent's position immediately.
-  host.value.style.minHeight = `${Math.max(scroll.clientHeight, saved.top + scroll.clientHeight)}px`;
-  scroll.scrollTo({ top: saved.top, left: saved.left, behavior: "instant" });
-  scrollOverflow = scroll.style.overflowY;
-  scroll.style.overflowY = "hidden";
+  const viewport = isDocumentScroll() ? window.innerHeight : scroll.clientHeight;
+  host.value.style.minHeight = `${Math.max(viewport, saved.top + viewport)}px`;
+  applyScroll(saved);
+  if (isDocumentScroll()) {
+    document.documentElement.classList.add("doc-scroll-lock");
+  } else {
+    scrollOverflow = scroll.style.overflowY;
+    scroll.style.overflowY = "hidden";
+  }
   // Visibility is inherited and can start a separate transition on cached text and icons.
   if (isMobile.value) element.style.opacity = "0";
   // Scroll restoration must not move the visible page while its projection is being staged.

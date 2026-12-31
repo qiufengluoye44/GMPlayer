@@ -1,3 +1,5 @@
+import { isDocumentScroll } from "@/utils/ui/pageScroll";
+
 /**
  * Keep an in-page filter's results starting right under its sticky toolbar.
  *
@@ -8,8 +10,13 @@
  */
 export const alignListUnderToolbar = (toolbar: HTMLElement | null | undefined): void => {
   const list = toolbar?.nextElementSibling;
-  const scroller = toolbar?.closest<HTMLElement>(".n-scrollbar-container");
-  if (!toolbar || !list || !scroller) return;
+  if (!toolbar || !list) return;
   const overlap = toolbar.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
-  if (overlap > 0) scroller.scrollBy({ top: -overlap, behavior: "instant" });
+  if (overlap <= 0) return;
+  if (isDocumentScroll()) {
+    window.scrollBy({ top: -overlap, behavior: "instant" });
+    return;
+  }
+  const scroller = toolbar.closest<HTMLElement>(".n-scrollbar-container");
+  if (scroller) scroller.scrollBy({ top: -overlap, behavior: "instant" });
 };

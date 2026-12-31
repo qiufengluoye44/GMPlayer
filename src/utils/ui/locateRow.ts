@@ -59,7 +59,12 @@ export function locateRow(options: LocateRowOptions): LocateHandle {
 
   /** 这一行落到位时 scrollTop 应该是多少。 */
   const goalFor = (row: HTMLElement): number => {
-    const box = scroller.getBoundingClientRect();
+    // Root scrolling element (mobile document scroll) spans the whole document;
+    // its visible band is the viewport. An inner scroller supplies its own box.
+    const box =
+      scroller === document.scrollingElement
+        ? { top: 0, bottom: window.innerHeight }
+        : scroller.getBoundingClientRect();
     const rect = row.getBoundingClientRect();
     const inset = insets?.() ?? { top: 0, bottom: 0 };
     const top = box.top + inset.top + margin;

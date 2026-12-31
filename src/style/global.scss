@@ -316,7 +316,9 @@ html[data-theme="dark"] {
 }
 
 /* 锁住视口：滚动只发生在 .n-layout-content 内部。页面本身被拖动会让固定的
-   tint/玻璃层与内容错位，露出底色和接缝。 */
+   tint/玻璃层与内容错位，露出底色和接缝。
+   手机浏览器（非 Tauri）需要文档滚动来收起浏览器工具栏，由 utils/ui/pageScroll
+   在 <html> 加 `.doc-scroll` 并在文末解锁这一层。 */
 html,
 body,
 #app {
@@ -997,5 +999,87 @@ html.has-floating-titlebar {
       min-width: 0;
       transform: translateY(1px);
     }
+  }
+}
+
+/* ── Mobile browser: document scrolling ────────────────────────────────
+   Mobile browsers retract their address / tool bars only while the root
+   document scrolls. `html.doc-scroll` is set by utils/ui/pageScroll for a
+   mobile browser viewport (never inside Tauri or on desktop); it unlocks the
+   fixed shell so the window becomes the page scroller. Desktop and the Tauri
+   shell keep the inner `.n-scrollbar-container`. */
+html.doc-scroll {
+  position: static !important;
+  inset: auto !important;
+  width: auto !important;
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+
+  body,
+  #app {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--apple-bg, var(--app-shell-bg, #fff));
+  }
+
+  .app-body,
+  .app-layout-wrapper {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow: visible !important;
+  }
+
+  .app-layout {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow: visible !important;
+  }
+
+  .app-layout > .n-layout-scroll-container {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .app-layout > .n-layout-scroll-container > .n-layout-content {
+    position: relative !important;
+    top: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    transition: none !important;
+  }
+
+  .app-layout .n-layout-content > .n-scrollbar,
+  .app-layout .n-layout-content > .n-scrollbar > .n-scrollbar-container {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .app-layout .n-layout-content > .n-scrollbar > .n-scrollbar-rail {
+    display: none !important;
+  }
+
+  .app-body .main.settings-main {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Route transition staging locks the window scroller for its duration. */
+  &.doc-scroll-lock {
+    overflow: hidden !important;
   }
 }

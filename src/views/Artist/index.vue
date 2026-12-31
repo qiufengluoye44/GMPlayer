@@ -227,7 +227,9 @@ const scheduleTabsStuckUpdate = () => {
 
 const findScrollParent = (el: HTMLElement | null): HTMLElement | null => {
   let node = el?.parentElement ?? null;
-  while (node) {
+  // Stop before the root: in document-scroll mode `html` is itself overflow:auto,
+  // and a scroll listener there never hears the window's scroll event.
+  while (node && node !== document.documentElement) {
     const overflowY = getComputedStyle(node).overflowY;
     if (overflowY === "auto" || overflowY === "scroll") return node;
     node = node.parentElement;
@@ -243,9 +245,14 @@ watch(
     tabsStuck.value = false;
     if (!el) return;
     const scroller = findScrollParent(el);
-    if (!scroller) return;
-    scroller.addEventListener("scroll", scheduleTabsStuckUpdate, { passive: true });
-    stopTabsScroll = () => scroller.removeEventListener("scroll", scheduleTabsStuckUpdate);
+    if (scroller) {
+      scroller.addEventListener("scroll", scheduleTabsStuckUpdate, { passive: true });
+      stopTabsScroll = () => scroller.removeEventListener("scroll", scheduleTabsStuckUpdate);
+    } else {
+      // Document-scroll mode (mobile browser) has no inner scroll parent.
+      window.addEventListener("scroll", scheduleTabsStuckUpdate, { passive: true });
+      stopTabsScroll = () => window.removeEventListener("scroll", scheduleTabsStuckUpdate);
+    }
     scheduleTabsStuckUpdate();
   },
   { flush: "post" },
