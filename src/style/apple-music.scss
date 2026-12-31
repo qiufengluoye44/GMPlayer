@@ -794,13 +794,42 @@
   align-items: end !important;
 }
 
-.app-body .main .artist .main-tab {
+/*
+ * Artist tabs: the strip sticks at its old offset, but the sticky wrapper starts
+ * at the viewport top with transparent top padding. Once pinned, the wrapper's
+ * backdrop paints that whole band, so scrolled album covers cannot peek above
+ * the tabs (the gap between the nav and the tabs used to slice a row in half).
+ */
+.app-body .main .artist .artist-tabs-sticky {
   position: sticky;
-  top: var(--content-sticky-top, 64px);
+  top: 0;
   z-index: 6;
-  background: color-mix(in srgb, var(--apple-bg, var(--app-shell-bg)) 94%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+  margin-top: calc(-1 * var(--content-sticky-top, 64px));
+  padding-top: var(--content-sticky-top, 64px);
+  pointer-events: none;
+
+  > .main-tab {
+    position: static !important;
+    top: auto !important;
+    pointer-events: auto;
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--apple-bg, var(--app-shell-bg));
+    opacity: 0;
+  }
+
+  &.is-stuck::before {
+    opacity: 1;
+  }
 }
 
 .app-body .main :is(.album, .playlist) .left .cover,

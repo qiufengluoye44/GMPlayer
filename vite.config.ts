@@ -163,6 +163,9 @@ export default defineConfig(({ mode }) => {
       !isTauri
         ? VitePWA({
             registerType: "autoUpdate",
+            // Registration lives in main.ts so production can reload itself when a
+            // new worker takes over (and local previews can still show the notice).
+            injectRegister: false,
             workbox: {
               clientsClaim: true,
               skipWaiting: true,

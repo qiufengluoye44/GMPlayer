@@ -86,17 +86,19 @@
       </div>
     </div>
 
-    <n-tabs
-      v-content-intro
-      class="main-tab"
-      type="line"
-      @update:value="tabChange"
-      v-model:value="tabValue"
-    >
-      <n-tab name="songs"> {{ $t("general.name.hotSong") }} </n-tab>
-      <n-tab name="albums"> {{ $t("general.name.album") }} </n-tab>
-      <n-tab name="videos"> MV </n-tab>
-    </n-tabs>
+    <div ref="tabsStickyRef" :class="['artist-tabs-sticky', { 'is-stuck': tabsStuck }]">
+      <n-tabs
+        v-content-intro
+        class="main-tab"
+        type="line"
+        @update:value="tabChange"
+        v-model:value="tabValue"
+      >
+        <n-tab name="songs"> {{ $t("general.name.hotSong") }} </n-tab>
+        <n-tab name="albums"> {{ $t("general.name.album") }} </n-tab>
+        <n-tab name="videos"> MV </n-tab>
+      </n-tabs>
+    </div>
 
     <main class="content">
       <router-view v-slot="{ Component }" :mvSize="artistData ? artistData.mvSize : null">
@@ -200,6 +202,60 @@ const safeArtistCover = computed(() =>
 
 const tabValue = ref(route.path.split("/")[2]);
 syncIndex(tabValue.value);
+
+// The tab strip stays sticky, but its backdrop must cover everything above it up to
+// the viewport top; otherwise scrolled album covers peek through the gap between
+// the nav and the tabs and get cut in half. The wrapper is sticky at top: 0 with a
+// transparent `--content-sticky-top` padding; once pinned (`is-stuck`) its ::before
+// paints that full band.
+const tabsStickyRef = ref<HTMLElement | null>(null);
+const tabsStuck = ref(false);
+let stopTabsScroll: (() => void) | null = null;
+let tabsStuckFrame = 0;
+
+const updateTabsStuck = () => {
+  tabsStuckFrame = 0;
+  const el = tabsStickyRef.value;
+  if (!el) return;
+  tabsStuck.value = el.getBoundingClientRect().top <= 0.5;
+};
+
+const scheduleTabsStuckUpdate = () => {
+  if (tabsStuckFrame) return;
+  tabsStuckFrame = requestAnimationFrame(updateTabsStuck);
+};
+
+const findScrollParent = (el: HTMLElement | null): HTMLElement | null => {
+  let node = el?.parentElement ?? null;
+  while (node) {
+    const overflowY = getComputedStyle(node).overflowY;
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+    node = node.parentElement;
+  }
+  return null;
+};
+
+watch(
+  tabsStickyRef,
+  (el) => {
+    stopTabsScroll?.();
+    stopTabsScroll = null;
+    tabsStuck.value = false;
+    if (!el) return;
+    const scroller = findScrollParent(el);
+    if (!scroller) return;
+    scroller.addEventListener("scroll", scheduleTabsStuckUpdate, { passive: true });
+    stopTabsScroll = () => scroller.removeEventListener("scroll", scheduleTabsStuckUpdate);
+    scheduleTabsStuckUpdate();
+  },
+  { flush: "post" },
+);
+
+onBeforeUnmount(() => {
+  stopTabsScroll?.();
+  stopTabsScroll = null;
+  if (tabsStuckFrame) cancelAnimationFrame(tabsStuckFrame);
+});
 
 const getArtistDetailData = (id: string | number | string[]) => {
   if (!id) return;

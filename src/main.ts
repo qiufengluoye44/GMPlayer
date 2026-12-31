@@ -32,19 +32,49 @@ const isLocalPreviewHost =
   typeof window !== "undefined" &&
   (["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname) ||
     window.location.protocol === "file:");
-if (isLocalPreviewHost && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && !isTauri() && "serviceWorker" in navigator) {
   const hadController = Boolean(navigator.serviceWorker.controller);
+  let handlingUpdate = false;
   let notified = false;
 
-  // One notice per page load, only when an existing worker was replaced.
+  // The new worker takes over immediately (skipWaiting + clientsClaim). Local
+  // previews keep the one-time verification notice; production reloads itself so
+  // the old document and its cached chunks are dropped as soon as a deployment
+  // lands, without waiting for the user to hard-refresh.
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || notified) return;
-    notified = true;
-    console.info("站点已更新，刷新后生效");
-    window.$message?.info("站点已更新，刷新后生效", {
-      closable: true,
-      duration: 0,
-    });
+    if (!hadController || handlingUpdate) return;
+    handlingUpdate = true;
+    if (isLocalPreviewHost) {
+      if (!notified) {
+        notified = true;
+        console.info("站点已更新，刷新后生效");
+        window.$message?.info("站点已更新，刷新后生效", {
+          closable: true,
+          duration: 0,
+        });
+      }
+      return;
+    }
+    window.location.reload();
+  });
+
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then((registration) => {
+        const checkForUpdate = () => {
+          void registration.update().catch(() => {});
+        };
+        checkForUpdate();
+        // Keep long-lived tabs current: a minute timer plus a check whenever the
+        // tab comes back to the foreground or the network returns.
+        window.setInterval(checkForUpdate, 60_000);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") checkForUpdate();
+        });
+        window.addEventListener("online", checkForUpdate);
+      })
+      .catch((error) => console.warn("[pwa] service worker registration failed", error));
   });
 }
 
